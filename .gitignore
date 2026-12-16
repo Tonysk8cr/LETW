@@ -227,3 +227,6 @@ runs/
 
 #Docs PDF (published as a GitHub Release asset)
 Explicación detallada.pdf
+/docs
+docs
+../docs

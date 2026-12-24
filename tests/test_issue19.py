@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 
-SOURCE = Path(__file__).resolve().parents[1] / "Model" / "Test"
+SOURCE = Path(__file__).resolve().parents[1] / "src"
 KEYPOINTS = 1662
 
 

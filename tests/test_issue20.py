@@ -9,7 +9,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "Model" / "Test"
+SOURCE = Path(__file__).resolve().parents[1] / "src"
 
 
 class FakeSequential:
@@ -67,7 +67,7 @@ class TestTrainingMenu(unittest.TestCase):
 
     def setUp(self):
         FakeSequential.fail_fit = False
-        self.trainer = self.module.TrainingLSTM(["HOLA", "ADIOS"], 1, 30, Path("."))
+        self.trainer = self.module.TrainingLSTM(["HOLA", "ADIOS"], 1, 30, Path("."), "model.keras", 10)
         self.split = ([0], [0], ["test"], [0], [0], [[1, 0]])
         self.trainer.labeller.split_data.return_value = self.split
 

@@ -15,12 +15,14 @@ from Utilities import Utilities
 
 
 class TrainingLSTM:
-    def __init__(self, signs, repetitions, frames, mp_path):
+    def __init__(self, signs, repetitions, frames, mp_path, model_path, epochs):
         self.model = None
         self.labeller = DataLabelling(signs=signs, repetitions=repetitions, frames=frames, mp_path=mp_path)
         self.signs = signs
         self.frames = frames
-        self.input_shape = None  # (frames, feature_dim) of the trained model, written to labels.json on save
+        self.model_path = Path(model_path)
+        self.epochs = epochs
+        self.input_shape = None  # (frames, feature_dim) of the trained model, written to the labels file on save
         self.logger = Utilities.setup_logging()
 
         # Data attributes
@@ -93,7 +95,7 @@ class TrainingLSTM:
             )
 
             # Train the model
-            model.fit(x_train, y_train, validation_data=(x_val, y_val), epochs=2000, callbacks=[tb, es, rlrop])
+            model.fit(x_train, y_train, validation_data=(x_val, y_val), epochs=self.epochs, callbacks=[tb, es, rlrop])
 
             # Last evaluation in test
             loss, acc = model.evaluate(x_test, y_test)
@@ -129,13 +131,16 @@ class TrainingLSTM:
         return "Prueba de predicciones completada"
 
     def option3(self):
-        model_path = Path("action_recognition_model.keras")
-        self.model.save(str(model_path))
+        self.model_path.parent.mkdir(parents=True, exist_ok=True)
+        self.model.save(str(self.model_path))
         # index i of the model output is labels["signs"][i]; RealtimeDetection reads this instead of the code's sign list
         labels = {"signs": list(self.signs), "frames": self.input_shape[0], "feature_dim": int(self.input_shape[1])}
-        (model_path.parent / "labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf-8")
+        labels_path = self.model_path.with_suffix(".labels.json")  # one per model, so several models can share a folder
+        labels_path.write_text(json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
+        self.logger.info(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
 
-        return "Modelo guardado como 'action_recognition_model.keras' con 'labels.json'"
+        return f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'"
 
     def option4(self):
         print("Prueba de evaluación usando CM y Accuracy. \n")
@@ -157,7 +162,7 @@ class TrainingLSTM:
 
     def build_model(self):
         # Callbacks
-        log_dir = Path("Logs")
+        log_dir = self.model_path.parent / "Logs"  # next to the model, so each workspace keeps its own TensorBoard runs
         tb = TensorBoard(log_dir=str(log_dir))
 
         """

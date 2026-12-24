@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "Model" / "Test"
+SOURCE = ROOT / "src"
 
 VIDEO_SUFFIXES = {".mov", ".mp4", ".avi", ".mkv"}
 BINARY_SUFFIXES = {".keras", ".h5", ".deb", ".npy", ".pdf", ".log"}
@@ -57,6 +57,10 @@ class TestTrackedFiles(unittest.TestCase):
             "Model/Test/Unedited_videos/hola.mp4",
             "app.log",
             "Model/Test/app.log",
+            "workspace/Test_Videos/HOLA/hola.mp4",
+            "workspace/MP_Data/HOLA/0/0.npy",
+            "workspace/action_recognition_model.labels.json",
+            "workspace/config.json",
         ]
         for path in samples:
             with self.subTest(path=path):

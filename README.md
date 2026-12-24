@@ -18,7 +18,7 @@ LETW turns your own sign videos into body, hand and face keypoints with MediaPip
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Workflow](#workflow)
-- [Configuration](#configuration)
+- [Workspaces and configuration](#workspaces-and-configuration)
 - [Other Keras backends](#other-keras-backends)
 - [Project structure](#project-structure)
 - [Contributing](#contributing)
@@ -32,7 +32,7 @@ LETW turns your own sign videos into body, hand and face keypoints with MediaPip
 flowchart LR
     A[Sign videos] -->|MediaPipe Holistic| B[Keypoints<br/>.npy arrays]
     B -->|label + split| C[Train / val / test sets]
-    C -->|Keras LSTM| D[action_recognition_model.keras]
+    C -->|Keras LSTM| D[Model .keras<br/>+ .labels.json]
     D --> E[Live webcam detection]
 ```
 
@@ -53,11 +53,13 @@ flowchart LR
 ```bash
 git clone https://github.com/Tonysk8cr/LETW.git
 cd LETW
-uv sync                        # creates .venv and installs everything, TensorFlow included
-uv run ./Model/Test/App.py     # starts the app
+uv sync                 # creates .venv and installs everything, TensorFlow included
+uv run ./src/App.py     # starts the app
 ```
 
 The app is a console menu. Its prompts are in Spanish.
+
+Everything the app reads and writes (videos, keypoints, model, logs) lives in the `workspace/` folder. Git ignores it. To keep several experiments apart, see [Workspaces and configuration](#workspaces-and-configuration).
 
 ---
 
@@ -67,13 +69,13 @@ Run the menu options in this order:
 
 | # | Menu option | What it does |
 |---|---|---|
-| **1** | Crear directorios necesarios | Creates `MP_Data/`, `Test_Videos/` and `Unedited_videos/` inside `Model/Test/`, plus one subfolder per sign. |
+| **1** | Crear directorios necesarios | Creates `Test_Videos/`, `MP_Data/` and `Unedited_videos/` in the workspace, with one subfolder per sign. |
 | 2 | Editar y recortar videos | *Not implemented yet.* Does nothing. |
-| **3** | Procesar y extraer datos de video | Extracts keypoints from your videos into `MP_Data/`. Asks for the MediaPipe confidence first (default `0.7`). |
-| 4 | Procesar videos en lote | Plays videos back with the detected landmarks so you can check them. **Saves no data.** |
+| **3** | Procesar y extraer datos de video | Extracts keypoints from your videos into `MP_Data/`. Asks for the MediaPipe confidence first. |
+| 4 | Procesar videos en lote | Runs MediaPipe over the videos so you can check detection. **Saves no data.** |
 | **5** | Label Data | Labels the keypoint sequences and splits them 70 / 15 / 15 into train, validation and test sets. |
-| **6** | Train LSTM | Trains the model. Saves `action_recognition_model.keras` and TensorBoard logs in `Logs/`. |
-| **7** | Detección en tiempo real | Opens the webcam and shows the recognized sign live. |
+| **6** | Train LSTM | Trains the model. Inside its menu, option 3 saves the model and its `.labels.json` file. |
+| **7** | Detección en tiempo real | Loads the saved model and opens the webcam to show the recognized sign live. |
 | 8 | Salir | Exits. |
 
 ### Step 1: Add your videos
@@ -81,7 +83,7 @@ Run the menu options in this order:
 After option **1**, put your videos in the sign's folder. Number them from 1 up:
 
 ```text
-Model/Test/Test_Videos/
+workspace/Test_Videos/
 ├── HOLA/
 │   ├── HOLA1.mp4
 │   ├── HOLA2.mp4
@@ -94,29 +96,69 @@ Model/Test/Test_Videos/
 > [!TIP]
 > Option 4 lets you check a video before you extract it. If landmarks are missing, re-record the video or lower the confidence.
 
+### The model and its labels file
+
+Option 6 saves two files side by side:
+
+- `action_recognition_model.keras`: the trained model.
+- `action_recognition_model.labels.json`: the signs in the order the model outputs them, plus the frames and keypoint size it expects.
+
+Option 7 needs both. If one is missing, or they don't match each other, it stops with an error before opening the webcam. Train and save again to fix it. Because the signs come from this file, editing the sign list in the code never changes what an already-trained model predicts.
+
 ### Watch training progress
 
 ```bash
-uv run tensorboard --logdir Logs
+uv run tensorboard --logdir workspace/Logs
 ```
-
-The model file and `Logs/` are saved in the folder you ran the app from. Git ignores both.
 
 ---
 
-## Configuration
+## Workspaces and configuration
 
-All settings live in the `Context` class in [`Model/Test/App.py`](Model/Test/App.py):
+A **workspace** is a folder that holds one experiment: its videos, keypoints, model and logs.
 
-| Setting | Default | Meaning |
+- Without arguments, the app uses `workspace/` with the default settings below.
+- With `--workspace`, it uses the folder you give it and reads the settings from its `config.json`:
+
+```bash
+uv run ./src/App.py --workspace /path/to/my_project
+```
+
+Example `config.json`:
+
+```json
+{
+  "project": { "name": "Huge Sign Language Library" },
+  "experiment": { "name": "greetings_v1", "selected_actions": ["HOLA", "ADIOS", "SI", "NO"] },
+  "paths": {
+    "raw_video_dir": "Test_Videos",
+    "processed_data_dir": "MP_Data_Greetings_30",
+    "output_model_filename": "greetings_v1.keras"
+  },
+  "parameters": { "sequences_per_action": 100, "frames_per_sequence": 30, "detection_confidence": 0.7 },
+  "training": { "epochs": 2000 }
+}
+```
+
+| Field | Default | Meaning |
 |---|---|---|
-| `DEFAULT_SIGNS` | `HOLA`, `ADIOS`, `GRACIAS`, … (12 signs) | The signs the model learns. Folder names come from this list. |
-| `DEFAULT_REPETITIONS` | `100` | Recorded sequences per sign. |
-| `DEFAULT_FRAMES` | `30` | Frames per sequence. |
-| `DEFAULT_CONFIDENCE` | `0.7` | MediaPipe detection confidence. The app asks before extraction and detection. |
+| `experiment.selected_actions` | `HOLA`, `ADIOS`, `GRACIAS`, … (12 signs) | The signs the model learns. Other folders in `raw_video_dir` are skipped, so one video pool serves many experiments. |
+| `paths.raw_video_dir` | `Test_Videos` | Where the videos are, one folder per sign. |
+| `paths.processed_data_dir` | `MP_Data` | Where the extracted keypoints go. Use a different name per experiment to keep each one's data. |
+| `paths.output_model_filename` | `action_recognition_model.keras` | The model file. Its labels file is saved next to it. |
+| `parameters.sequences_per_action` | `100` | Sequences per sign. |
+| `parameters.frames_per_sequence` | `30` | Frames per sequence. |
+| `parameters.detection_confidence` | `0.7` | MediaPipe detection confidence. The app still asks before extraction and detection. |
+| `training.epochs` | `2000` | Maximum training epochs. Training stops earlier when validation loss stops improving. |
+
+- Paths are relative to the workspace.
+- Any field you leave out uses its default.
+- If a value is invalid, the app stops at startup and says which field is wrong.
+- `app.log` and the TensorBoard `Logs/` folder are written inside the workspace too.
+- The defaults live in the `Context` class in [`src/App.py`](src/App.py).
 
 > [!WARNING]
-> Set your signs **before** you run option 1. If you change the list later, run options 1, 3, 5 and 6 again.
+> Choose your signs **before** you run option 1. If you change the list later, run options 1, 3, 5 and 6 again.
 
 ---
 
@@ -124,12 +166,26 @@ All settings live in the `Context` class in [`Model/Test/App.py`](Model/Test/App
 
 TensorFlow is the default backend. To use JAX or PyTorch instead, run:
 
-```bash
+Windows (PowerShell):
+
+```powershell
 # JAX
-uv run --group jax env KERAS_BACKEND=jax python ./Model/Test/App.py
+$env:KERAS_BACKEND = "jax"; uv run --group jax ./src/App.py
 
 # PyTorch
-uv run --group torch env KERAS_BACKEND=torch python ./Model/Test/App.py
+$env:KERAS_BACKEND = "torch"; uv run --group torch ./src/App.py
+```
+
+The variable stays set until you close the terminal. To go back to TensorFlow, run `Remove-Item Env:KERAS_BACKEND`.
+
+macOS / Linux:
+
+```bash
+# JAX
+uv run --group jax env KERAS_BACKEND=jax python ./src/App.py
+
+# PyTorch
+uv run --group torch env KERAS_BACKEND=torch python ./src/App.py
 ```
 
 ---
@@ -137,18 +193,28 @@ uv run --group torch env KERAS_BACKEND=torch python ./Model/Test/App.py
 ## Project structure
 
 ```text
-Model/Test/
-├── App.py                       # entry point: menu and configuration
-├── CreateProjectDirsCommand.py  # option 1: folder setup
-├── MediapipeHolistic.py         # MediaPipe keypoint extraction
-├── DataExtraction.py            # option 3: videos → .npy
-├── VideoBatchProcessor.py       # options 3–4: loops over videos
-├── DataLabelling.py             # option 5: labels and data split
-├── TrainingLSTM.py              # option 6: LSTM model and training
-├── RealtimePrediction.py        # option 7: webcam detection
-├── VideoEditor.py               # option 2 (work in progress)
-├── Strings.py                   # all console text
-└── Utilities.py                 # logging and shared helpers
+LETW/
+├── src/                             # source code
+│   ├── App.py                       # entry point: menu, --workspace and config.json
+│   ├── CreateProjectDirsCommand.py  # option 1: folder setup
+│   ├── MediapipeHolistic.py         # MediaPipe keypoint extraction
+│   ├── DataExtraction.py            # option 3: videos → .npy
+│   ├── VideoBatchProcessor.py       # options 3–4: loops over videos
+│   ├── DataLabelling.py             # option 5: labels and data split
+│   ├── TrainingLSTM.py              # option 6: LSTM model and training
+│   ├── RealtimePrediction.py        # option 7: webcam detection
+│   ├── VideoEditor.py               # option 2 (work in progress)
+│   ├── Strings.py                   # all console text
+│   └── Utilities.py                 # logging and shared helpers
+├── tests/                           # unit tests
+└── workspace/                       # default workspace (not in git)
+    ├── Test_Videos/                 # your videos, one folder per sign
+    ├── Unedited_videos/             # raw recordings before trimming
+    ├── MP_Data/                     # extracted keypoints
+    ├── Logs/                        # TensorBoard logs
+    ├── action_recognition_model.keras
+    ├── action_recognition_model.labels.json
+    └── app.log
 ```
 
 ---
@@ -166,6 +232,10 @@ To contribute:
    uv run pre-commit install
    ```
 3. Ruff formats and lints your code on every commit.
+4. Run the tests before you open the pull request:
+   ```bash
+   uv run python -m unittest discover -s tests
+   ```
 
 ### Developed by
 

@@ -2,6 +2,9 @@
 # Adapted to use a VIDEO instead of the camera
 # Updated by Anthony Villalobos 23/09/2025
 
+import argparse
+import json
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -13,7 +16,8 @@ from TrainingLSTM import TrainingLSTM
 from Utilities import Utilities
 from VideoBatchProcessor import VideoBatchProcessor
 
-logger = Utilities.setup_logging()
+DEFAULT_WORKSPACE = Path(__file__).resolve().parents[1] / "workspace"  # used when --workspace is not given
+logger = logging.getLogger(__name__)  # its file is set in main(), once the workspace is known
 
 
 @dataclass
@@ -36,6 +40,8 @@ class Context:
         "TRABAJAR",
     )
     DEFAULT_CONFIDENCE = 0.7
+    DEFAULT_EPOCHS = 2000
+    DEFAULT_MODEL_FILENAME = "action_recognition_model.keras"
 
     repetitions: int = DEFAULT_REPETITIONS
     frames: int = DEFAULT_FRAMES
@@ -44,8 +50,10 @@ class Context:
     video_paths: str = ""
     mp_path: str = ""
     unedited_videos: str = ""
-    workspace_path: Path = field(default_factory=lambda: Path(__file__).resolve().parent)
+    workspace_path: Path = field(default_factory=lambda: DEFAULT_WORKSPACE)
     confidence: float = DEFAULT_CONFIDENCE
+    epochs: int = DEFAULT_EPOCHS
+    model_path: str = ""
 
     def __str__(self) -> str:
         return (
@@ -55,6 +63,52 @@ class Context:
             f"Confianza: {self.confidence}, "
             f"Workspace: {self.workspace_path}"
         )
+
+
+def load_workspace(workspace: Path) -> Context:
+    """Build the Context from <workspace>/config.json. Missing fields keep the defaults; bad values raise ValueError."""
+    workspace = workspace.resolve()
+    config_path = workspace / "config.json"
+    if not config_path.is_file():
+        raise ValueError(f"No se encontró {config_path}")
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{config_path} no es un JSON válido: {e}") from e
+
+    experiment = config.get("experiment", {})
+    paths = config.get("paths", {})
+    parameters = config.get("parameters", {})
+
+    signs = experiment.get("selected_actions", list(Context.DEFAULT_SIGNS))
+    if not signs or not isinstance(signs, list) or not all(isinstance(s, str) and s.strip() for s in signs):
+        raise ValueError("experiment.selected_actions debe ser una lista de nombres de signos")
+    repetitions = parameters.get("sequences_per_action", Context.DEFAULT_REPETITIONS)
+    frames = parameters.get("frames_per_sequence", Context.DEFAULT_FRAMES)
+    epochs = config.get("training", {}).get("epochs", Context.DEFAULT_EPOCHS)
+    for name, value in (("parameters.sequences_per_action", repetitions), ("parameters.frames_per_sequence", frames), ("training.epochs", epochs)):
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"{name} debe ser un entero positivo")
+    model_filename = paths.get("output_model_filename", Context.DEFAULT_MODEL_FILENAME)
+    if not isinstance(model_filename, str) or not model_filename.endswith(".keras"):
+        raise ValueError("paths.output_model_filename debe terminar en .keras")
+    confidence = parameters.get("detection_confidence", Context.DEFAULT_CONFIDENCE)
+    if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+        raise ValueError("parameters.detection_confidence debe estar entre 0 y 1")
+
+    logger.info(f"Workspace {workspace}: proyecto '{config.get('project', {}).get('name', '')}', experimento '{experiment.get('name', '')}'")
+    return Context(
+        repetitions=repetitions,
+        frames=frames,
+        signs=[s.strip().upper() for s in signs],  # video folders are matched upper-cased
+        video_paths=str(workspace / paths.get("raw_video_dir", "Test_Videos")),
+        mp_path=str(workspace / paths.get("processed_data_dir", "MP_Data")),
+        unedited_videos=str(workspace / "Unedited_videos"),
+        workspace_path=workspace,
+        confidence=float(confidence),
+        epochs=epochs,
+        model_path=str(workspace / model_filename),
+    )
 
 
 # Options for the main menu
@@ -70,12 +124,12 @@ def _get_user_confidence(current_confidence: float) -> float:
         if 0 <= val <= 1:
             print(Strings.Confidence.SET_MSG.format(val))
             return val
-        print(Strings.Confidence.OUT_OF_RANGE.format(Context.DEFAULT_CONFIDENCE))
+        print(Strings.Confidence.OUT_OF_RANGE.format(current_confidence))
     except ValueError:
         print(Strings.Confidence.INVALID_INPUT)
 
-    print(Strings.Confidence.SET_MSG.format(Context.DEFAULT_CONFIDENCE))
-    return Context.DEFAULT_CONFIDENCE
+    print(Strings.Confidence.SET_MSG.format(current_confidence))
+    return current_confidence
 
 
 def _create_video_processor(ctx: Context, confidence: float, directory: str | None = None) -> VideoBatchProcessor:
@@ -92,7 +146,9 @@ def _create_video_processor(ctx: Context, confidence: float, directory: str | No
 
 def cmd_create_project_directories(ctx: Context) -> bool:
     """Create the required project directory structure."""
-    command = CreateProjectDirsCommand(ctx.workspace_path, ctx.repetitions, signs=ctx.signs)
+    command = CreateProjectDirsCommand(
+        Path(ctx.mp_path), Path(ctx.video_paths), Path(ctx.unedited_videos), ctx.repetitions, signs=ctx.signs
+    )
     return command.execute()
 
 
@@ -173,7 +229,14 @@ def cmd_label_and_split_data(ctx: Context) -> bool:
 
 def cmd_train_lstm_model(ctx: Context) -> bool:
     """Build and train the LSTM model using the processed data."""
-    training = TrainingLSTM(signs=ctx.signs, repetitions=ctx.repetitions, frames=ctx.frames, mp_path=ctx.mp_path)
+    training = TrainingLSTM(
+        signs=ctx.signs,
+        repetitions=ctx.repetitions,
+        frames=ctx.frames,
+        mp_path=ctx.mp_path,
+        model_path=ctx.model_path,
+        epochs=ctx.epochs,
+    )
     training.build_model()
     return True
 
@@ -184,7 +247,7 @@ def cmd_run_realtime_detection(ctx: Context) -> bool:
 
     # Real-time detection
     print(Strings.RealtimeDetection.TEST_MSG)
-    deteccion = RealtimeDetection(confidence=confidence)
+    deteccion = RealtimeDetection(confidence=confidence, model_path=ctx.model_path)
     deteccion.real_time_detection()
     return True
 
@@ -197,14 +260,29 @@ def cmd_exit_program() -> bool:
 
 
 def main() -> None:
-    logger.info("Programa iniciado")
+    parser = argparse.ArgumentParser(description="LETW")
+    parser.add_argument("--workspace", type=Path, help="Carpeta con config.json; todo se lee y guarda ahí")
+    args = parser.parse_args()
 
-    paths = Utilities.training_paths()
-    ctx = Context(
-        video_paths=paths[0],
-        mp_path=paths[1],
-        unedited_videos=paths[2],
-    )
+    if args.workspace:
+        if args.workspace.is_dir():  # a missing folder is reported by load_workspace below
+            Utilities.setup_logging(str(args.workspace / "app.log"))
+        try:
+            ctx = load_workspace(args.workspace)
+        except ValueError as e:
+            logger.error(f"Configuración inválida: {e}")
+            raise SystemExit(f"Configuración inválida: {e}") from e
+    else:
+        DEFAULT_WORKSPACE.mkdir(exist_ok=True)
+        Utilities.setup_logging(str(DEFAULT_WORKSPACE / "app.log"))
+        ctx = Context(
+            video_paths=str(DEFAULT_WORKSPACE / "Test_Videos"),
+            mp_path=str(DEFAULT_WORKSPACE / "MP_Data"),
+            unedited_videos=str(DEFAULT_WORKSPACE / "Unedited_videos"),
+            model_path=str(DEFAULT_WORKSPACE / Context.DEFAULT_MODEL_FILENAME),
+        )
+
+    logger.info("Programa iniciado")
 
     logger.info(str(ctx))
 

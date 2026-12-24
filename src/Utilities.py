@@ -27,36 +27,18 @@ class Utilities:
 
 
     @staticmethod
-    def get_video_by_action(parent_directory, extensions=(".mp4", ".avi", ".mov")):
-        """Devuelve un diccionario con claves como el nombre de la acción y valores como las rutas de video correspondientes."""
+    def get_video_by_action(parent_directory, extensions=(".mp4", ".avi", ".mov"), actions=None):
+        """Devuelve un diccionario con claves como el nombre de la acción y valores como las rutas de video correspondientes.
+        Si se pasa actions, se ignoran las carpetas que no estén en esa lista."""
         video_dict = {}
         parent_path = Path(parent_directory)
+        wanted = None if actions is None else {a.upper() for a in actions}
         for class_folder in parent_path.iterdir():
-            if class_folder.is_dir():
+            if class_folder.is_dir() and (wanted is None or class_folder.name.upper() in wanted):
                 videos = [str(f) for f in class_folder.iterdir() if f.suffix.lower() in extensions]
                 if videos:
                     video_dict[class_folder.name.upper()] = videos
         return video_dict
-
-    @staticmethod
-    def training_paths():
-        # Test videos path
-        base_dir = Path(__file__).resolve().parent
-        video_path = base_dir / "Test_Videos"
-        # mp data path
-        mp_data_path = base_dir / "MP_Data"
-        #Unedited videos path
-        unedited_videos= base_dir / "Unedited_videos"
-        return str(video_path), str(mp_data_path), str(unedited_videos)
-
-    def model_route():
-        # obtain model route
-        base_dir = Path(__file__).resolve().parent
-        model_path = base_dir.parent.parent / "action_recognition_model.keras"
-        if model_path.exists():
-            return str(model_path.resolve())
-        model_path = base_dir.parent / "action_recognition_model.keras"
-        return str(model_path.resolve())
 
     @staticmethod
     def flip_horizontal(frame):

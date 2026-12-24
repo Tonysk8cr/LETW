@@ -11,23 +11,13 @@ from Utilities import Utilities
 class CreateProjectDirsCommand:
     """Command to create the required project directory structure."""
 
-    def __init__(self, workspace_path: Path, repetitions: int, signs: list[str]):
-        self.workspace_path = workspace_path
+    def __init__(self, mp_data_path: Path, video_data_path: Path, unedited_videos_path: Path, repetitions: int, signs: list[str]):
+        self.mp_data_path = mp_data_path
+        self.video_data_path = video_data_path
+        self.unedited_videos_path = unedited_videos_path
         self.signs = signs
         self.logger = Utilities.setup_logging()
         self.repetitions = repetitions
-
-    @property
-    def mp_data_path(self) -> Path:
-        return self.workspace_path / "MP_Data"
-
-    @property
-    def video_data_path(self) -> Path:
-        return self.workspace_path / "Test_Videos"
-    
-    @property
-    def unedited_videos_path(self) -> Path:
-        return self.workspace_path / "Unedited_videos"
 
     def execute(self) -> bool:
         """Executes the directory creation logic with CLI feedback."""

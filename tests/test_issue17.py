@@ -11,7 +11,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "Model" / "Test"
+SOURCE = Path(__file__).resolve().parents[1] / "src"
 
 
 def load_file(name, filename):

@@ -11,8 +11,6 @@ LEALE turns your own sign videos into body, hand and face keypoints with MediaPi
 
 🌐 **Website:** https://lealecr.com/ (project overview, in Spanish and English)
 
-▶️ **Video tutorial:** https://youtu.be/BP-zg0obO7w
-
 📖 **Want to understand the code?** The [technical review](TECHNICAL_REVIEW.md) explains it step by step, in simple words.
 
 ---

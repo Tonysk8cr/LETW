@@ -151,11 +151,15 @@ Example `config.json`:
 | `parameters.detection_confidence` | `0.7` | MediaPipe detection confidence. The app still asks before extraction and detection. |
 | `training.epochs` | `2000` | Maximum training epochs. Training stops earlier when validation loss stops improving. |
 
-- Paths are relative to the workspace.
+- Paths are relative to the workspace and must stay inside it: absolute paths, network paths and `..` are rejected. Links that lead outside are rejected too.
+- Each sign is used as a folder name, so it can't contain `/` or `\`.
 - Any field you leave out uses its default.
 - If a value is invalid, the app stops at startup and says which field is wrong.
 - `app.log` and the TensorBoard `Logs/` folder are written inside the workspace too.
 - The defaults live in the `Context` class in [`src/App.py`](src/App.py).
+
+> [!CAUTION]
+> Only open workspaces and `.keras` models from people you trust. LETW checks `config.json` and Keras loads models in safe mode, but a file made to cause harm can still be dangerous.
 
 > [!WARNING]
 > Choose your signs **before** you run option 1. If you change the list later, run options 1, 3, 5 and 6 again.

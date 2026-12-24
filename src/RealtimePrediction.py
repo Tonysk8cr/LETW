@@ -44,7 +44,9 @@ class RealtimeDetection:
 
     def real_time_detection(self):
         if not self.model_path.is_file():
-            return self._abort(f"No se encontró el modelo {self.model_path}. Entrene y guarde el modelo primero (opción 6).")
+            return self._abort(
+                f"No se encontró el modelo {self.model_path}. Entrene y guarde el modelo primero (opción 6)."
+            )
         try:
             model = load_model(str(self.model_path))
         except Exception as e:  # keras raises different types for a corrupt or incompatible file
@@ -83,8 +85,8 @@ class RealtimeDetection:
                     predicted_class = np.argmax(preds)
                     confidence = preds[predicted_class]
 
+                    # shown on screen only: the log must not keep a record of what a person signed
                     print(f"Predicted: {self.signs[predicted_class]} with confidence {confidence:.3f}")
-                    self.logger.info(f"Predicted: {self.signs[predicted_class]} with confidence {confidence:.3f}")
 
                     self.predictions.append(predicted_class)
 
@@ -98,7 +100,6 @@ class RealtimeDetection:
                             and (len(self.sentence) == 0 or self.signs[predicted_class] != self.sentence[-1])
                         ):
                             print(f"Añadiendo signo: {self.signs[predicted_class]}")
-                            self.logger.info(f"Añadiendo signo: {self.signs[predicted_class]}")
                             self.sentence.append(self.signs[predicted_class])
 
                     if len(self.sentence) > 5:
@@ -141,9 +142,13 @@ class RealtimeDetection:
             raise ValueError(f"A {labels_path} le falta el campo {e}. Vuelva a guardar el modelo.") from e
 
         if model.output_shape[-1] != len(signs):
-            raise ValueError(f"El modelo tiene {model.output_shape[-1]} salidas pero labels.json tiene {len(signs)} signos")
+            raise ValueError(
+                f"El modelo tiene {model.output_shape[-1]} salidas pero labels.json tiene {len(signs)} signos"
+            )
         if tuple(model.input_shape[1:]) != (frames, feature_dim):
-            raise ValueError(f"Entrada del modelo {model.input_shape[1:]} no coincide con labels.json {(frames, feature_dim)}")
+            raise ValueError(
+                f"Entrada del modelo {model.input_shape[1:]} no coincide con labels.json {(frames, feature_dim)}"
+            )
 
         self.signs, self.frames, self.feature_dim = signs, frames, feature_dim
 
@@ -151,7 +156,7 @@ class RealtimeDetection:
         """Early exit before opening the camera: show and log why detection can't start."""
         print(f"Error: {message}")
         self.logger.error(message)
-        return None
+        return
 
     def visualize(self, input_frame, results):
         output_frame = input_frame.copy()

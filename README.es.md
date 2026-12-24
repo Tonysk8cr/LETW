@@ -151,11 +151,15 @@ Ejemplo de `config.json`:
 | `parameters.detection_confidence` | `0.7` | Confianza de detección de MediaPipe. La aplicación igual la pregunta antes de extraer y de detectar. |
 | `training.epochs` | `2000` | Máximo de épocas de entrenamiento. Se detiene antes si la pérdida de validación deja de mejorar. |
 
-- Las rutas son relativas al workspace.
+- Las rutas son relativas al workspace y deben quedar dentro de él: se rechazan las rutas absolutas, las de red y las que usan `..`. También se rechazan los enlaces que llevan afuera.
+- Cada seña se usa como nombre de carpeta, así que no puede contener `/` ni `\`.
 - Cualquier campo que omitas usa su valor por defecto.
 - Si un valor no es válido, la aplicación se detiene al iniciar y dice cuál campo está mal.
 - `app.log` y la carpeta `Logs/` de TensorBoard también se escriben dentro del workspace.
 - Los valores por defecto están en la clase `Context` de [`src/App.py`](src/App.py).
+
+> [!CAUTION]
+> Abre solo workspaces y modelos `.keras` de personas en quienes confíes. LETW revisa `config.json` y Keras carga los modelos en modo seguro, pero un archivo hecho para causar daño aún puede ser peligroso.
 
 > [!WARNING]
 > Elige tus señas **antes** de usar la opción 1. Si cambias la lista después, repite las opciones 1, 3, 5 y 6.

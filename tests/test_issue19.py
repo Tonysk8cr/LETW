@@ -50,9 +50,7 @@ class TestExtraction(unittest.TestCase):
 
     def detections(self, *flags):
         """Each flag is one frame: True = MediaPipe found landmarks, False = nothing detected."""
-        results = [
-            (np.zeros((2, 2, 3)), np.ones(KEYPOINTS) if ok else np.zeros(KEYPOINTS), ok) for ok in flags
-        ]
+        results = [(np.zeros((2, 2, 3)), np.ones(KEYPOINTS) if ok else np.zeros(KEYPOINTS), ok) for ok in flags]
         self.holistic.return_value.__enter__.return_value.process_frame.side_effect = results
 
     def extract(self, repetitions=1, frames=3):

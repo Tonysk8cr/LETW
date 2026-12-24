@@ -25,7 +25,6 @@ class Utilities:
             return [str(dir_path)] if dir_path.suffix.lower() in extensions else []
         return [str(f) for f in dir_path.iterdir() if f.suffix.lower() in extensions]
 
-
     @staticmethod
     def get_video_by_action(parent_directory, extensions=(".mp4", ".avi", ".mov"), actions=None):
         """Devuelve un diccionario con claves como el nombre de la acción y valores como las rutas de video correspondientes.
@@ -39,11 +38,6 @@ class Utilities:
                 if videos:
                     video_dict[class_folder.name.upper()] = videos
         return video_dict
-
-    @staticmethod
-    def flip_horizontal(frame):
-        """Devuelve el frame volteado horizontalmente."""
-        return cv2.flip(frame, 1)
 
     @staticmethod
     def random_augmentation(frame):
@@ -65,19 +59,15 @@ class Utilities:
     def setup_logging(log_file="app.log"):
         logging.basicConfig(filename=log_file, level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
         return logging.getLogger(__name__)
-    
 
     @staticmethod
-    def get_last_successful_keypoints(
-        video_path: str, confidence: float, transform=None
-    ) -> tuple[np.ndarray | None, bool]:
+    def get_last_successful_keypoints(video_path: str, confidence: float) -> tuple[np.ndarray | None, bool]:
         """
         Processes a video to find the keypoints from the last frame with successful landmark detection.
 
         Args:
             video_path: Path to the video file.
             confidence: Detection confidence for the model.
-            transform: An optional transformation to apply to each frame.
 
         Returns:
             A tuple containing:
@@ -99,11 +89,8 @@ class Utilities:
                 if not ret:
                     break
 
-                if transform:
-                    frame = transform(frame)
-
                 # Drawing is no longer handled by this function
-                image, keypoints, success = holistic.process_frame(frame, draw_results=False)
+                _, keypoints, success = holistic.process_frame(frame, draw_results=False)
 
                 if success:
                     last_keypoints = keypoints

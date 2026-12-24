@@ -46,7 +46,7 @@ flowchart LR
 ## Quick start
 
 > [!IMPORTANT]
-> Use the `main` branch. `Dev` is for active development and may be broken.
+> Use the `main` branch. The other branches are work in progress and may be broken.
 
 **Requirements:** [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and a webcam for live detection. `uv` installs the correct Python version (3.12) for you.
 
@@ -225,7 +225,7 @@ LETW is open source under the [MIT License](LICENSE). Use it freely, and please 
 
 To contribute:
 
-1. Branch off `Dev` and open your pull request against `Dev`.
+1. Create one branch per issue from `main` and open your pull request against `main`.
 2. Install the dev tools and the lint hooks:
    ```bash
    uv sync --group dev

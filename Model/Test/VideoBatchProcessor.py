@@ -98,7 +98,7 @@ class VideoBatchProcessor:
         """This will extract the keypoints from the videos in the directory
         Used when the user selects option 3 and then 2 from the main menu
         """
-        all_videos = Utilities.get_video_by_action(self.directory)
+        all_videos = Utilities.get_video_by_action(self.directory, actions=self.signs)
         self.counter = 0
         start_time = time.perf_counter()
 
@@ -131,7 +131,7 @@ class VideoBatchProcessor:
         """Processes all videos in the parent directory, assuming they are organized by action.
         Used when the user selects option 2 and then 2 from the main menu
         """
-        action_video_dict = Utilities.get_video_by_action(self.directory)
+        action_video_dict = Utilities.get_video_by_action(self.directory, actions=self.signs)
         start_time = time.perf_counter()
 
         for action, video_paths in action_video_dict.items():

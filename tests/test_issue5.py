@@ -85,5 +85,18 @@ class TestWorkspaceConfig(unittest.TestCase):
             self.app.load_workspace(self.ws)
 
 
+class TestSelectedActionsFilter(unittest.TestCase):
+    def test_only_selected_action_folders_are_returned(self):
+        from test_issue17 import load_utilities
+
+        utilities = load_utilities().Utilities
+        with tempfile.TemporaryDirectory() as temp:
+            for sign in ("HELLO", "Thanks", "JUMP"):
+                (Path(temp) / sign).mkdir()
+                (Path(temp) / sign / "a.mp4").touch()
+            self.assertEqual(set(utilities.get_video_by_action(temp, actions=["hello", "THANKS"])), {"HELLO", "THANKS"})
+            self.assertEqual(set(utilities.get_video_by_action(temp)), {"HELLO", "THANKS", "JUMP"})
+
+
 if __name__ == "__main__":
     unittest.main()

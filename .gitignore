@@ -171,7 +171,7 @@ cython_debug/
 .ruff_cache/
 
 # ---------------------------------------------------------------
-# LETW
+# LEALE
 # ---------------------------------------------------------------
 
 # Default workspace: videos (personal data), keypoints, models, logs
@@ -203,7 +203,7 @@ docs/
 Dockerfile
 *.deb
 .pypirc
-Documentación del código de LETW.docx
+Documentación del código de LEALE.docx
 Explicación detallada.pdf
 
 # OS and editor files

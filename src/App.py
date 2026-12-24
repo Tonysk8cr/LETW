@@ -286,7 +286,7 @@ def cmd_exit_program() -> bool:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="LETW")
+    parser = argparse.ArgumentParser(description="LEALE")
     parser.add_argument("--workspace", type=Path, help="Carpeta con config.json; todo se lee y guarda ahí")
     args = parser.parse_args()
 

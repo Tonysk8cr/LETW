@@ -1,8 +1,8 @@
 class Strings:
     class MainMenu:
         WELCOME_MESSAGE = (
-            "Bienvenido a LETW, el sistema encargado de crear modelos de reconocimiento de lenguaje de señas"
-            "\nPara más información visite: https://github.com/Tonysk8cr/LETW"
+            "Bienvenido a LEALE, el sistema encargado de crear modelos de reconocimiento de lenguaje de señas"
+            "\nPara más información visite: https://github.com/Tonysk8cr/LEALE"
             "\nDesarrollado por @Tonysk8cr \n"
         )
         HEADER = "Hola, seleccione una opción:"

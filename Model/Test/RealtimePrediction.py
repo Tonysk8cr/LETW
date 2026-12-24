@@ -15,10 +15,11 @@ from Utilities import Utilities
 class RealtimeDetection:
     """
     This class is used to perform the real time prediction using the webcam and the model previously trained.
-    The signs, frames and feature size come from labels.json saved next to the model, never from the code's sign list.
+    The signs, frames and feature size come from <model>.labels.json saved next to the model, never from the code's sign list.
     """
 
-    def __init__(self, confidence):
+    def __init__(self, confidence, model_path):
+        self.model_path = Path(model_path)
         self.signs = None
         self.frames = None
         self.feature_dim = None
@@ -42,10 +43,9 @@ class RealtimeDetection:
         ]
 
     def real_time_detection(self):
-        model_path = Utilities.model_route()
-        model = load_model(model_path)
+        model = load_model(str(self.model_path))
         print(model.summary())
-        self.load_labels(model, Path(model_path).parent / "labels.json")
+        self.load_labels(model, self.model_path.with_suffix(".labels.json"))
 
         cap = cv2.VideoCapture(0)
         if not cap.isOpened():
@@ -121,7 +121,7 @@ class RealtimeDetection:
             return self.sentence  # Return the recognized sentence
 
     def load_labels(self, model, labels_path):
-        """Read labels.json and refuse to run if it does not describe this model."""
+        """Read the labels file and refuse to run if it does not describe this model."""
         if not labels_path.exists():
             raise FileNotFoundError(f"No se encontró {labels_path}. Vuelva a entrenar y guardar el modelo.")
         labels = json.loads(labels_path.read_text(encoding="utf-8"))

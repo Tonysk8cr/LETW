@@ -50,8 +50,11 @@ class TestWorkspaceConfig(unittest.TestCase):
                     "output_model_filename": "g.keras",
                 },
                 "parameters": {"sequences_per_action": 50, "frames_per_sequence": 60, "detection_confidence": 0.5},
+                "training": {"epochs": 300},
             }
         )
+        self.assertEqual(Path(ctx.model_path), self.ws / "g.keras")
+        self.assertEqual(ctx.epochs, 300)
         self.assertEqual(ctx.signs, ["HELLO", "THANKS"])
         self.assertEqual((ctx.repetitions, ctx.frames, ctx.confidence), (50, 60, 0.5))
         self.assertEqual(Path(ctx.video_paths), self.ws / "Videos")
@@ -64,6 +67,8 @@ class TestWorkspaceConfig(unittest.TestCase):
         self.assertEqual(ctx.frames, self.app.Context.DEFAULT_FRAMES)
         self.assertEqual(Path(ctx.video_paths), self.ws / "Test_Videos")
         self.assertEqual(Path(ctx.mp_path), self.ws / "MP_Data")
+        self.assertEqual(Path(ctx.model_path), self.ws / "action_recognition_model.keras")
+        self.assertEqual(ctx.epochs, self.app.Context.DEFAULT_EPOCHS)
 
     def test_bad_configs_are_rejected(self):
         bad = [
@@ -72,6 +77,8 @@ class TestWorkspaceConfig(unittest.TestCase):
             {"parameters": {"frames_per_sequence": 0}},
             {"parameters": {"sequences_per_action": "100"}},
             {"parameters": {"detection_confidence": 2}},
+            {"training": {"epochs": -1}},
+            {"paths": {"output_model_filename": "model.h5"}},
         ]
         for config in bad:
             with self.subTest(config=config), self.assertRaises(ValueError):

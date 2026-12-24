@@ -118,6 +118,32 @@ All settings live in the `Context` class in [`Model/Test/App.py`](Model/Test/App
 > [!WARNING]
 > Set your signs **before** you run option 1. If you change the list later, run options 1, 3, 5 and 6 again.
 
+### Workspaces
+
+To run an experiment in its own folder, put a `config.json` there and start the app with it:
+
+```bash
+uv run ./Model/Test/App.py --workspace /path/to/my_project
+```
+
+```json
+{
+  "project": { "name": "Huge Sign Language Library" },
+  "experiment": { "name": "greetings_v1", "selected_actions": ["HOLA", "ADIOS", "SI", "NO"] },
+  "paths": {
+    "raw_video_dir": "Test_Videos",
+    "processed_data_dir": "MP_Data_Greetings_30",
+    "output_model_filename": "greetings_v1.keras"
+  },
+  "parameters": { "sequences_per_action": 100, "frames_per_sequence": 30, "detection_confidence": 0.7 },
+  "training": { "epochs": 2000 }
+}
+```
+
+- Only the folders in `selected_actions` are read from `raw_video_dir`, so one video pool serves many experiments.
+- Paths are relative to the workspace. Keypoints go to `processed_data_dir`; the model is saved as `output_model_filename` with its signs in `<model>.labels.json` next to it.
+- Any field left out keeps the default above. Without `--workspace` the app works as before.
+
 ---
 
 ## Other Keras backends

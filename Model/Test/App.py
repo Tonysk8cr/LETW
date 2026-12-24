@@ -38,6 +38,8 @@ class Context:
         "TRABAJAR",
     )
     DEFAULT_CONFIDENCE = 0.7
+    DEFAULT_EPOCHS = 2000
+    DEFAULT_MODEL_FILENAME = "action_recognition_model.keras"
 
     repetitions: int = DEFAULT_REPETITIONS
     frames: int = DEFAULT_FRAMES
@@ -48,6 +50,8 @@ class Context:
     unedited_videos: str = ""
     workspace_path: Path = field(default_factory=lambda: Path(__file__).resolve().parent)
     confidence: float = DEFAULT_CONFIDENCE
+    epochs: int = DEFAULT_EPOCHS
+    model_path: str = ""
 
     def __str__(self) -> str:
         return (
@@ -79,9 +83,13 @@ def load_workspace(workspace: Path) -> Context:
         raise ValueError("experiment.selected_actions debe ser una lista de nombres de signos")
     repetitions = parameters.get("sequences_per_action", Context.DEFAULT_REPETITIONS)
     frames = parameters.get("frames_per_sequence", Context.DEFAULT_FRAMES)
-    for name, value in (("sequences_per_action", repetitions), ("frames_per_sequence", frames)):
+    epochs = config.get("training", {}).get("epochs", Context.DEFAULT_EPOCHS)
+    for name, value in (("parameters.sequences_per_action", repetitions), ("parameters.frames_per_sequence", frames), ("training.epochs", epochs)):
         if type(value) is not int or value <= 0:
-            raise ValueError(f"parameters.{name} debe ser un entero positivo")
+            raise ValueError(f"{name} debe ser un entero positivo")
+    model_filename = paths.get("output_model_filename", Context.DEFAULT_MODEL_FILENAME)
+    if not isinstance(model_filename, str) or not model_filename.endswith(".keras"):
+        raise ValueError("paths.output_model_filename debe terminar en .keras")
     confidence = parameters.get("detection_confidence", Context.DEFAULT_CONFIDENCE)
     if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
         raise ValueError("parameters.detection_confidence debe estar entre 0 y 1")
@@ -96,6 +104,8 @@ def load_workspace(workspace: Path) -> Context:
         unedited_videos=str(workspace / "Unedited_videos"),
         workspace_path=workspace,
         confidence=float(confidence),
+        epochs=epochs,
+        model_path=str(workspace / model_filename),
     )
 
 
@@ -217,7 +227,14 @@ def cmd_label_and_split_data(ctx: Context) -> bool:
 
 def cmd_train_lstm_model(ctx: Context) -> bool:
     """Build and train the LSTM model using the processed data."""
-    training = TrainingLSTM(signs=ctx.signs, repetitions=ctx.repetitions, frames=ctx.frames, mp_path=ctx.mp_path)
+    training = TrainingLSTM(
+        signs=ctx.signs,
+        repetitions=ctx.repetitions,
+        frames=ctx.frames,
+        mp_path=ctx.mp_path,
+        model_path=ctx.model_path,
+        epochs=ctx.epochs,
+    )
     training.build_model()
     return True
 
@@ -228,7 +245,7 @@ def cmd_run_realtime_detection(ctx: Context) -> bool:
 
     # Real-time detection
     print(Strings.RealtimeDetection.TEST_MSG)
-    deteccion = RealtimeDetection(confidence=confidence)
+    deteccion = RealtimeDetection(confidence=confidence, model_path=ctx.model_path)
     deteccion.real_time_detection()
     return True
 
@@ -259,6 +276,7 @@ def main() -> None:
             video_paths=paths[0],
             mp_path=paths[1],
             unedited_videos=paths[2],
+            model_path=Utilities.model_route(),  # same file training saves to and realtime loads
         )
 
     logger.info(str(ctx))

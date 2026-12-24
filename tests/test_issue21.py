@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-import os
 import sys
 import tempfile
 import types
@@ -38,16 +37,11 @@ class TestLabelsFile(unittest.TestCase):
         self.dir = Path(self.temp.name)
 
     def save_trained(self, signs):
-        trainer = load_training().TrainingLSTM(signs, 1, 30, Path("."))
+        trainer = load_training().TrainingLSTM(signs, 1, 30, Path("."), self.dir / "sub" / "g.keras", 10)
         trainer.labeller.split_data.return_value = ([[[0.0] * 1662] * 30], [0], ["t"], [0], [0], [[1, 0]])
         trainer.option1(MagicMock())
-        cwd = os.getcwd()
-        os.chdir(self.dir)
-        try:
-            trainer.option3()
-        finally:
-            os.chdir(cwd)
-        return json.loads((self.dir / "labels.json").read_text(encoding="utf-8"))
+        trainer.option3()
+        return json.loads((self.dir / "sub" / "g.labels.json").read_text(encoding="utf-8"))
 
     def test_save_writes_signs_in_order_with_shape(self):
         FakeSequential.fail_fit = False
@@ -57,7 +51,7 @@ class TestLabelsFile(unittest.TestCase):
     def detector_for(self, output_size, input_shape, labels):
         (self.dir / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
         model = types.SimpleNamespace(output_shape=(None, output_size), input_shape=(None, *input_shape))
-        detector = load_realtime().RealtimeDetection(confidence=0.5)
+        detector = load_realtime().RealtimeDetection(confidence=0.5, model_path=self.dir / "g.keras")
         detector.load_labels(model, self.dir / "labels.json")
         return detector
 
@@ -76,7 +70,7 @@ class TestLabelsFile(unittest.TestCase):
             self.detector_for(2, (20, 1662), {"signs": ["A", "B"], "frames": 30, "feature_dim": 1662})
 
     def test_missing_labels_file_fails(self):
-        detector = load_realtime().RealtimeDetection(confidence=0.5)
+        detector = load_realtime().RealtimeDetection(confidence=0.5, model_path=self.dir / "g.keras")
         with self.assertRaises(FileNotFoundError):
             detector.load_labels(MagicMock(), self.dir / "labels.json")
 

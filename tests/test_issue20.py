@@ -9,6 +9,8 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import sklearn.metrics  # noqa: F401  # real one, loaded before sys.modules is patched so it is never loaded twice
+
 SOURCE = Path(__file__).resolve().parents[1] / "src"
 
 
@@ -52,8 +54,6 @@ def load():
         ),
         "keras.models": types.SimpleNamespace(Sequential=FakeSequential),
         "keras.optimizers": types.SimpleNamespace(Adam=MagicMock()),
-        "sklearn": types.ModuleType("sklearn"),
-        "sklearn.metrics": types.SimpleNamespace(accuracy_score=MagicMock(), multilabel_confusion_matrix=MagicMock()),
         "DataLabelling": types.SimpleNamespace(DataLabelling=MagicMock()),
         "Utilities": types.SimpleNamespace(Utilities=types.SimpleNamespace(setup_logging=MagicMock)),
     }

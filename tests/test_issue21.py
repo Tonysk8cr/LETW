@@ -41,6 +41,7 @@ class TestLabelsFile(unittest.TestCase):
     def save_trained(self, signs):
         trainer = load_training().TrainingLSTM(signs, 1, 30, Path(), self.dir / "sub" / "g.keras", 10)
         trainer.labeller.split_data.return_value = ([[[0.0] * 1662] * 30], [0], ["t"], [0], [0], [[1, 0]])
+        trainer.labeller.splits = {}
         trainer.option1(MagicMock())
         trainer.option3()
         return json.loads((self.dir / "sub" / "g.labels.json").read_text(encoding="utf-8"))

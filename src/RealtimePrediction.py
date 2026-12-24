@@ -73,14 +73,15 @@ class RealtimeDetection:
 
                 image, keypoints, success = holistic.process_frame(frame, draw_results=True)
 
-                if not success or keypoints.shape != (self.feature_dim,):  # leave the comma
+                # an invalid frame is not predicted, but it is still shown: the window must open before anyone is detected
+                valid = success and keypoints.shape == (self.feature_dim,)  # leave the comma
+                if valid:
+                    self.sequence.append(keypoints)
+                    self.sequence = self.sequence[-self.frames :]
+                else:
                     print("Keypoints inválidos, saltando frame")
-                    continue
 
-                self.sequence.append(keypoints)
-                self.sequence = self.sequence[-self.frames :]
-
-                if len(self.sequence) == self.frames:
+                if valid and len(self.sequence) == self.frames:
                     preds = model.predict(np.expand_dims(self.sequence, axis=0))[0]
                     predicted_class = np.argmax(preds)
                     confidence = preds[predicted_class]

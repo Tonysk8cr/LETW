@@ -249,7 +249,11 @@ def cmd_process_video_batch(ctx: Context) -> bool:
 def cmd_label_and_split_data(ctx: Context) -> bool:
     """Label the extracted data and split it into training and validation sets."""
     labeller = DataLabelling(repetitions=ctx.repetitions, signs=ctx.signs, frames=ctx.frames, mp_path=ctx.mp_path)
-    labeller.split_data()
+    try:
+        labeller.split_data()
+    except ValueError as e:
+        logger.error(f"Error al dividir los datos: {e}")
+        print(f"Error al dividir los datos: {e}")
     return True
 
 

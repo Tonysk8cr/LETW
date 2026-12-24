@@ -193,6 +193,9 @@ MP_Data/
 *.keras
 *.h5
 *.labels.json
+*.splits.json
+*.metrics.json
+source.json
 Logs/
 mlruns/
 runs/

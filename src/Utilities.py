@@ -17,6 +17,8 @@ class Utilities:
     Here we also set up logging for the application.
     """
 
+    SOURCE_FILE = "source.json"  # in each sequence folder: the video and signer it was extracted from
+
     @staticmethod
     def get_video_paths(directory, extensions=(".mp4", ".avi", ".mov")):
         """Devuelve una lista de rutas de videos en el directorio dado."""

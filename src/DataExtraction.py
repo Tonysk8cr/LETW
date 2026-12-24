@@ -1,6 +1,8 @@
 # Developed by Anthony Villalobos 08/01/2025
 # Updated by Anthony Villalobos 23/09/2025
 
+import json
+import re
 import time
 from pathlib import Path
 
@@ -22,10 +24,18 @@ class DataExtractor:
 
     @staticmethod
     def _clear_sequence(sequence_dir):
-        """Delete the .npy files of a sequence but keep its folder."""
+        """Delete the .npy files and the source of a sequence but keep its folder."""
         sequence_dir.mkdir(parents=True, exist_ok=True)
+        (sequence_dir / Utilities.SOURCE_FILE).unlink(missing_ok=True)
         for npy in sequence_dir.glob("*.npy"):
             npy.unlink()
+
+    @staticmethod
+    def _write_source(sequence_dir, video):
+        """Record which video and signer a sequence comes from, so labelling can keep them in one split."""
+        signer = re.search(r"\(([^\W\d_]+)\)", video.stem)  # HOLA1(YO).mp4; letters only, "HOLA (1).mp4" is a copy
+        source = {"source_video": video.name, "signer_id": signer.group(1).upper() if signer else None}
+        (sequence_dir / Utilities.SOURCE_FILE).write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
 
     def __init__(self, repetitions, frames_per_sequence, signs, mp_path):
         self.signs = signs
@@ -113,6 +123,7 @@ class DataExtractor:
 
                 sequence_dir = self.mp_data / action / str(sequence)
                 self._clear_sequence(sequence_dir)  # no stale frames from earlier runs
+                self._write_source(sequence_dir, current_video)
                 missing = 0  # frames in this sequence saved as zeros
 
                 for i, frame_idx in enumerate(frame_indices):

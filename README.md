@@ -73,8 +73,8 @@ Run the menu options in this order:
 | 2 | Editar y recortar videos | *Not implemented yet.* Does nothing. |
 | **3** | Procesar y extraer datos de video | Extracts keypoints from your videos into `MP_Data/`. Asks for the MediaPipe confidence first. |
 | 4 | Procesar videos en lote | Runs MediaPipe over the videos so you can check detection. **Saves no data.** |
-| **5** | Label Data | Labels the keypoint sequences and splits them 70 / 15 / 15 into train, validation and test sets. |
-| **6** | Train LSTM | Trains the model. Inside its menu, option 3 saves the model and its `.labels.json` file. |
+| **5** | Label Data | Labels the keypoint sequences and splits them into train, validation and test sets (about 70 / 15 / 15), [without sharing a video or signer](#how-the-data-is-split). |
+| **6** | Train LSTM | Trains the model. Inside its menu, option 3 saves the model with its labels, split and metrics files, and option 4 shows the evaluation report. |
 | **7** | Detección en tiempo real | Loads the saved model and opens the webcam to show the recognized sign live. |
 | 8 | Salir | Exits. |
 
@@ -93,17 +93,33 @@ workspace/Test_Videos/
     └── …
 ```
 
+Record **at least 3 different videos per sign**; more is better. If several people sign, put each person's initials in parentheses in the filename, letters only: `HOLA1(YO).mp4`, `HOLA2(PA).mp4`.
+
 > [!TIP]
 > Option 4 lets you check a video before you extract it. If landmarks are missing, re-record the video or lower the confidence.
 
-### The model and its labels file
+### How the data is split
 
-Option 6 saves two files side by side:
+Extraction repeats your videos to reach the configured number of sequences, so sequences from one video are almost identical. To keep the test result honest, they all go to the same set:
+
+- **By signer**, when every video names its signer and there are 3 or more: nobody appears in two sets.
+- **By video**, otherwise: no video appears in two sets. A sign with fewer than 3 videos is only used for training, and the app warns you.
+
+Sizes count signers or videos, not sequences, so small datasets move away from 70 / 15 / 15. With 3 signers, each set gets one.
+
+> [!IMPORTANT]
+> Keypoints extracted before this feature don't record their source video. Run option 3 again, then train and save with option 6.
+
+### The model and its files
+
+Option 6 saves four files side by side:
 
 - `action_recognition_model.keras`: the trained model.
 - `action_recognition_model.labels.json`: the signs in the order the model outputs them, plus the frames and keypoint size it expects.
+- `action_recognition_model.splits.json`: the sequences, videos and signers in each set.
+- `action_recognition_model.metrics.json`: accuracy, top-3 accuracy, macro-F1, results per sign and confusion matrix on the test set.
 
-Option 7 needs both. If one is missing, or they don't match each other, it stops with an error before opening the webcam. Train and save again to fix it. Because the signs come from this file, editing the sign list in the code never changes what an already-trained model predicts.
+Option 7 needs the model and its labels. If one is missing, or they don't match each other, it stops with an error before opening the webcam. Train and save again to fix it. Because the signs come from this file, editing the sign list in the code never changes what an already-trained model predicts.
 
 ### Watch training progress
 
@@ -218,6 +234,8 @@ LEALE/
     ├── Logs/                        # TensorBoard logs
     ├── action_recognition_model.keras
     ├── action_recognition_model.labels.json
+    ├── action_recognition_model.splits.json
+    ├── action_recognition_model.metrics.json
     └── app.log
 ```
 

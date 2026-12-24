@@ -1,8 +1,8 @@
-# LETW
+# LEALE
 
 **Train an AI model that recognizes LESCO (Costa Rican Sign Language) signs from video.**
 
-LETW turns your own sign videos into body, hand and face keypoints with MediaPipe. It trains a Keras LSTM on those keypoints and recognizes signs live from your webcam.
+LEALE turns your own sign videos into body, hand and face keypoints with MediaPipe. It trains a Keras LSTM on those keypoints and recognizes signs live from your webcam.
 
 [![es](https://img.shields.io/badge/lang-es-yellow.svg)](README.es.md)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
@@ -51,8 +51,8 @@ flowchart LR
 **Requirements:** [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and a webcam for live detection. `uv` installs the correct Python version (3.12) for you.
 
 ```bash
-git clone https://github.com/Tonysk8cr/LETW.git
-cd LETW
+git clone https://github.com/Tonysk8cr/LEALE.git
+cd LEALE
 uv sync                 # creates .venv and installs everything, TensorFlow included
 uv run ./src/App.py     # starts the app
 ```
@@ -159,7 +159,7 @@ Example `config.json`:
 - The defaults live in the `Context` class in [`src/App.py`](src/App.py).
 
 > [!CAUTION]
-> Only open workspaces and `.keras` models from people you trust. LETW checks `config.json` and Keras loads models in safe mode, but a file made to cause harm can still be dangerous.
+> Only open workspaces and `.keras` models from people you trust. LEALE checks `config.json` and Keras loads models in safe mode, but a file made to cause harm can still be dangerous.
 
 > [!WARNING]
 > Choose your signs **before** you run option 1. If you change the list later, run options 1, 3, 5 and 6 again.
@@ -197,7 +197,7 @@ uv run --group torch env KERAS_BACKEND=torch python ./src/App.py
 ## Project structure
 
 ```text
-LETW/
+LEALE/
 ├── src/                             # source code
 │   ├── App.py                       # entry point: menu, --workspace and config.json
 │   ├── CreateProjectDirsCommand.py  # option 1: folder setup
@@ -225,9 +225,11 @@ LETW/
 
 ## Contributing
 
-LETW is open source under the [MIT License](LICENSE). Use it freely, and please don't charge others for it. The project exists to help the people who need it most.
+LEALE is open source under the [MIT License](LICENSE). Use it freely, and please don't charge others for it. The project exists to help the people who need it most.
 
-To contribute:
+Want to take part, or have an idea? We'd love to hear from you! Start a conversation in [Discussions](https://github.com/Tonysk8cr/LEALE/discussions), or open a pull request directly. If it fits the project's purpose and its code, we'll gladly accept it.
+
+To contribute code:
 
 1. Create one branch per issue from `main` and open your pull request against `main`.
 2. Install the dev tools and the lint hooks:
@@ -248,4 +250,4 @@ To contribute:
 
 ## Credits
 
-LETW is based on [ActionDetectionforSignLanguage](https://github.com/nicknochnack/ActionDetectionforSignLanguage) by [@nicknochnack](https://github.com/nicknochnack). Parts of its code were adapted and extended for LESCO.
+LEALE is based on [ActionDetectionforSignLanguage](https://github.com/nicknochnack/ActionDetectionforSignLanguage) by [@nicknochnack](https://github.com/nicknochnack). Parts of its code were adapted and extended for LESCO.

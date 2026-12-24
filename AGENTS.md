@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for AI assistants working on LETW, which trains a Keras LSTM to recognize LESCO signs from video.
+Rules for AI assistants working on LEALE, which trains a Keras LSTM to recognize LESCO signs from video.
 `README.md` covers setup, the menu workflow, workspace configuration and the file layout.
 
 ## Language

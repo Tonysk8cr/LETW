@@ -462,7 +462,7 @@ wheels = [
 ]
 
 [[package]]
-name = "letw"
+name = "leale"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -1,8 +1,8 @@
-# LETW
+# LEALE
 
 **Entrena un modelo de IA que reconoce señas de LESCO (Lengua de Señas Costarricense) a partir de video.**
 
-LETW convierte tus propios videos de señas en puntos clave (keypoints) del cuerpo, las manos y la cara con MediaPipe. Luego entrena una red LSTM de Keras con esos puntos y reconoce las señas en vivo desde tu cámara web.
+LEALE convierte tus propios videos de señas en puntos clave (keypoints) del cuerpo, las manos y la cara con MediaPipe. Luego entrena una red LSTM de Keras con esos puntos y reconoce las señas en vivo desde tu cámara web.
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](README.md)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
@@ -51,8 +51,8 @@ flowchart LR
 **Requisitos:** [`uv`](https://docs.astral.sh/uv/getting-started/installation/) y una cámara web para la detección en vivo. `uv` instala la versión correcta de Python (3.12) por ti.
 
 ```bash
-git clone https://github.com/Tonysk8cr/LETW.git
-cd LETW
+git clone https://github.com/Tonysk8cr/LEALE.git
+cd LEALE
 uv sync                 # crea .venv e instala todo, TensorFlow incluido
 uv run ./src/App.py     # inicia la aplicación
 ```
@@ -159,7 +159,7 @@ Ejemplo de `config.json`:
 - Los valores por defecto están en la clase `Context` de [`src/App.py`](src/App.py).
 
 > [!CAUTION]
-> Abre solo workspaces y modelos `.keras` de personas en quienes confíes. LETW revisa `config.json` y Keras carga los modelos en modo seguro, pero un archivo hecho para causar daño aún puede ser peligroso.
+> Abre solo workspaces y modelos `.keras` de personas en quienes confíes. LEALE revisa `config.json` y Keras carga los modelos en modo seguro, pero un archivo hecho para causar daño aún puede ser peligroso.
 
 > [!WARNING]
 > Elige tus señas **antes** de usar la opción 1. Si cambias la lista después, repite las opciones 1, 3, 5 y 6.
@@ -197,7 +197,7 @@ uv run --group torch env KERAS_BACKEND=torch python ./src/App.py
 ## Estructura del proyecto
 
 ```text
-LETW/
+LEALE/
 ├── src/                             # código fuente
 │   ├── App.py                       # punto de entrada: menú, --workspace y config.json
 │   ├── CreateProjectDirsCommand.py  # opción 1: creación de carpetas
@@ -225,9 +225,11 @@ LETW/
 
 ## Contribuir
 
-LETW es código abierto bajo la [Licencia MIT](LICENSE). Úsalo libremente, y por favor no le cobres a otros por él. El proyecto existe para ayudar a quienes más lo necesitan.
+LEALE es código abierto bajo la [Licencia MIT](LICENSE). Úsalo libremente, y por favor no le cobres a otros por él. El proyecto existe para ayudar a quienes más lo necesitan.
 
-Para contribuir:
+¿Quieres participar o tienes una idea? ¡Nos encantará leerte! Inicia una conversación en [Discussions](https://github.com/Tonysk8cr/LEALE/discussions) o abre un pull request directamente. Si encaja con el propósito del proyecto y con su código, lo aceptaremos con mucho gusto.
+
+Para contribuir con código:
 
 1. Crea una rama por issue a partir de `main` y abre tu pull request hacia `main`.
 2. Instala las herramientas de desarrollo y los hooks de lint:
@@ -248,4 +250,4 @@ Para contribuir:
 
 ## Créditos
 
-LETW está basado en [ActionDetectionforSignLanguage](https://github.com/nicknochnack/ActionDetectionforSignLanguage) de [@nicknochnack](https://github.com/nicknochnack). Partes de su código se adaptaron y ampliaron para LESCO.
+LEALE está basado en [ActionDetectionforSignLanguage](https://github.com/nicknochnack/ActionDetectionforSignLanguage) de [@nicknochnack](https://github.com/nicknochnack). Partes de su código se adaptaron y ampliaron para LESCO.

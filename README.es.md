@@ -11,8 +11,6 @@ LEALE convierte tus propios videos de señas en puntos clave (keypoints) del cue
 
 🌐 **Sitio web:** https://lealecr.com/ (presentación del proyecto, en español e inglés)
 
-▶️ **Video tutorial:** https://youtu.be/BP-zg0obO7w
-
 📖 **¿Quieres entender el código?** El [technical review](TECHNICAL_REVIEW.es.md) lo explica paso a paso, con palabras sencillas.
 
 ---

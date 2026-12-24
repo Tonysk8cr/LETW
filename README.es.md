@@ -46,7 +46,7 @@ flowchart LR
 ## Inicio rápido
 
 > [!IMPORTANT]
-> Usa la rama `main`. `Dev` es para desarrollo activo y puede tener errores.
+> Usa la rama `main`. Las demás ramas son trabajo en progreso y pueden tener errores.
 
 **Requisitos:** [`uv`](https://docs.astral.sh/uv/getting-started/installation/) y una cámara web para la detección en vivo. `uv` instala la versión correcta de Python (3.12) por ti.
 
@@ -225,7 +225,7 @@ LETW es código abierto bajo la [Licencia MIT](LICENSE). Úsalo libremente, y po
 
 Para contribuir:
 
-1. Crea tu rama a partir de `Dev` y abre tu pull request hacia `Dev`.
+1. Crea una rama por issue a partir de `main` y abre tu pull request hacia `main`.
 2. Instala las herramientas de desarrollo y los hooks de lint:
    ```bash
    uv sync --group dev

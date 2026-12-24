@@ -34,7 +34,7 @@ class DataExtractor:
         self.frames_per_sequence = frames_per_sequence
         self.logger = Utilities.setup_logging()
 
-    def process_video(self, video_path, confidence, transform=None):
+    def process_video(self, video_path, confidence):
         """This method is the one in charge of processing the video and extracting the keypoints from the specified video path.
         Variables:
         video_path: The path to the video file or directory containing videos.
@@ -124,13 +124,13 @@ class DataExtractor:
                     if not ret:
                         print(f"    No se pudo leer el frame {frame_idx}")
                         self.logger.error(f"    No se pudo leer el frame {frame_idx}")
-                        np.save(sequence_dir / f"{i}.npy", np.zeros(self.KEYPOINT_SIZE))  # Save empty keypoints if frame read fails
+                        np.save(
+                            sequence_dir / f"{i}.npy", np.zeros(self.KEYPOINT_SIZE)
+                        )  # Save empty keypoints if frame read fails
                         missing += 1
                         continue
 
-                    if transform:
-                        frame = transform(frame)
-
+                    # never mirror the frame: live detection doesn't, and it would swap the hands
                     image, keypoints, success = holistic.process_frame(frame, draw_results=True)
                     # Remove the comment to show the video with the landmarks; used during development and not required now
                     cv2.imshow("Video Detection", image)
@@ -143,7 +143,9 @@ class DataExtractor:
                         self.logger.info(f"    Frame {i + 1}/{self.frames_per_sequence} guardado: {npy_path}")
                     else:
                         missing += 1
-                        np.save(sequence_dir / f"{i}.npy", keypoints)  # keypoints are already zeros when nothing was detected
+                        np.save(
+                            sequence_dir / f"{i}.npy", keypoints
+                        )  # keypoints are already zeros when nothing was detected
                         print(f"   Frame {i + 1} sin detección de landmarks, guardando keypoints vacíos")
                         self.logger.error(f"   Frame {i + 1} sin detección de landmarks, guardando keypoints vacíos")
 

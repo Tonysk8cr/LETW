@@ -1,5 +1,7 @@
 """Issue 5: a workspace's config.json defines the experiment (signs, paths, parameters)."""
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -90,6 +92,21 @@ class TestWorkspaceConfig(unittest.TestCase):
         (self.ws / "config.json").write_text("{not json", encoding="utf-8")
         with self.assertRaises(ValueError):
             self.app.load_workspace(self.ws)
+
+
+class TestWelcomeMessage(unittest.TestCase):
+    def test_app_start_shows_the_website(self):
+        app = load_app()
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "config.json").write_text("{}", encoding="utf-8")
+            output = io.StringIO()
+            with (
+                patch.object(sys, "argv", ["App.py", "--workspace", temp]),
+                patch("builtins.input", return_value="8"),  # Salir
+                contextlib.redirect_stdout(output),
+            ):
+                app.main()
+        self.assertIn("https://lealecr.com/", output.getvalue())
 
 
 class TestSelectedActionsFilter(unittest.TestCase):

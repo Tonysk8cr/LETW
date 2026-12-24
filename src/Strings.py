@@ -3,6 +3,7 @@ class Strings:
         WELCOME_MESSAGE = (
             "Bienvenido a LEALE, el sistema encargado de crear modelos de reconocimiento de lenguaje de señas"
             "\nPara más información visite: https://github.com/Tonysk8cr/LEALE"
+            "\nVisite nuestro sitio web: https://lealecr.com/"
             "\nDesarrollado por @Tonysk8cr \n"
         )
         HEADER = "Hola, seleccione una opción:"

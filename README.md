@@ -9,7 +9,11 @@ LEALE turns your own sign videos into body, hand and face keypoints with MediaPi
 [![Keras 3](https://img.shields.io/badge/keras-3-red.svg)](https://keras.io)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
+🌐 **Website:** https://lealecr.com/ (project overview, in Spanish and English)
+
 ▶️ **Video tutorial:** https://youtu.be/BP-zg0obO7w
+
+📖 **Want to understand the code?** The [technical review](TECHNICAL_REVIEW.md) explains it step by step, in simple words.
 
 ---
 
@@ -57,7 +61,7 @@ uv sync                 # creates .venv and installs everything, TensorFlow incl
 uv run ./src/App.py     # starts the app
 ```
 
-The app is a console menu. Its prompts are in Spanish.
+The app is a console menu. Its prompts are in Spanish. When it opens, it shows the links to the repository and the [website](https://lealecr.com/).
 
 Everything the app reads and writes (videos, keypoints, model, logs) lives in the `workspace/` folder. Git ignores it. To keep several experiments apart, see [Workspaces and configuration](#workspaces-and-configuration).
 
@@ -227,6 +231,7 @@ LEALE/
 │   ├── Strings.py                   # all console text
 │   └── Utilities.py                 # logging and shared helpers
 ├── tests/                           # unit tests
+├── TECHNICAL_REVIEW.md              # the code explained (TECHNICAL_REVIEW.es.md in Spanish)
 └── workspace/                       # default workspace (not in git)
     ├── Test_Videos/                 # your videos, one folder per sign
     ├── Unedited_videos/             # raw recordings before trimming
@@ -247,7 +252,7 @@ LEALE is open source under the [MIT License](LICENSE). Use it freely, and please
 
 Want to take part, or have an idea? We'd love to hear from you! Start a conversation in [Discussions](https://github.com/Tonysk8cr/LEALE/discussions), or open a pull request directly. If it fits the project's purpose and its code, we'll gladly accept it.
 
-To contribute code:
+To contribute code (the [technical review](TECHNICAL_REVIEW.md) helps you find your way around):
 
 1. Create one branch per issue from `main` and open your pull request against `main`.
 2. Install the dev tools and the lint hooks:

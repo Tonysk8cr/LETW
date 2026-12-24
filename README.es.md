@@ -9,7 +9,11 @@ LEALE convierte tus propios videos de señas en puntos clave (keypoints) del cue
 [![Keras 3](https://img.shields.io/badge/keras-3-red.svg)](https://keras.io)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
 
+🌐 **Sitio web:** https://lealecr.com/ (presentación del proyecto, en español e inglés)
+
 ▶️ **Video tutorial:** https://youtu.be/BP-zg0obO7w
+
+📖 **¿Quieres entender el código?** El [technical review](TECHNICAL_REVIEW.es.md) lo explica paso a paso, con palabras sencillas.
 
 ---
 
@@ -57,7 +61,7 @@ uv sync                 # crea .venv e instala todo, TensorFlow incluido
 uv run ./src/App.py     # inicia la aplicación
 ```
 
-La aplicación es un menú de consola.
+La aplicación es un menú de consola. Al abrirla, muestra los enlaces al repositorio y al [sitio web](https://lealecr.com/).
 
 Todo lo que la aplicación lee y escribe (videos, puntos clave, modelo, registros) está en la carpeta `workspace/`. Git la ignora. Para mantener varios experimentos separados, mira [Workspaces y configuración](#workspaces-y-configuración).
 
@@ -227,6 +231,7 @@ LEALE/
 │   ├── Strings.py                   # todos los textos de la consola
 │   └── Utilities.py                 # registros (logging) y funciones compartidas
 ├── tests/                           # pruebas unitarias
+├── TECHNICAL_REVIEW.es.md           # el código explicado (TECHNICAL_REVIEW.md en inglés)
 └── workspace/                       # workspace por defecto (fuera de git)
     ├── Test_Videos/                 # tus videos, una carpeta por seña
     ├── Unedited_videos/             # grabaciones originales antes de recortar
@@ -247,7 +252,7 @@ LEALE es código abierto bajo la [Licencia MIT](LICENSE). Úsalo libremente, y p
 
 ¿Quieres participar o tienes una idea? ¡Nos encantará leerte! Inicia una conversación en [Discussions](https://github.com/Tonysk8cr/LEALE/discussions) o abre un pull request directamente. Si encaja con el propósito del proyecto y con su código, lo aceptaremos con mucho gusto.
 
-Para contribuir con código:
+Para contribuir con código (el [technical review](TECHNICAL_REVIEW.es.md) te ayuda a ubicarte):
 
 1. Crea una rama por issue a partir de `main` y abre tu pull request hacia `main`.
 2. Instala las herramientas de desarrollo y los hooks de lint:

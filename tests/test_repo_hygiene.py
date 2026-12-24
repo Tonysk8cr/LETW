@@ -61,6 +61,9 @@ class TestTrackedFiles(unittest.TestCase):
             "workspace/MP_Data/HOLA/0/0.npy",
             "workspace/action_recognition_model.labels.json",
             "workspace/config.json",
+            "Model/Test/MP_Data_30/HOLA/0/source.json",
+            "Model/Test/g.splits.json",
+            "Model/Test/g.metrics.json",
         ]
         for path in samples:
             with self.subTest(path=path):

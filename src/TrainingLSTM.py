@@ -10,7 +10,7 @@ from keras.callbacks import EarlyStopping, ReduceLROnPlateau, TensorBoard
 from keras.layers import LSTM, BatchNormalization, Dense, Dropout
 from keras.models import Sequential
 from keras.optimizers import Adam
-from sklearn.metrics import accuracy_score, multilabel_confusion_matrix
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from Utilities import Utilities
 
 
@@ -32,6 +32,7 @@ class TrainingLSTM:
         self.y_val = None
         self.x_test = None
         self.y_test = None
+        self.splits = None  # which sequences are in each set, saved with the model
 
     # main menu options
     # requires self and tb as parameters
@@ -106,6 +107,7 @@ class TrainingLSTM:
 
         self.model = model
         self.input_shape = input_shape
+        self.splits = self.labeller.splits
         self.x_train, self.x_val, self.x_test, self.y_train, self.y_val, self.y_test = (
             x_train,
             x_val,
@@ -135,29 +137,66 @@ class TrainingLSTM:
 
         return "Prueba de predicciones completada"
 
+    def _evaluate(self):
+        """Metrics of the trained model on the test set, ready to be saved as JSON."""
+        scores = np.asarray(self.model.predict(self.x_test))
+        ytrue, yhat = np.argmax(self.y_test, axis=1), np.argmax(scores, axis=1)
+        top3 = np.argsort(scores, axis=1)[:, -3:]
+        present = np.union1d(ytrue, yhat)  # a sign neither tested nor predicted would count as 0 in the macro-F1
+        report = classification_report(
+            ytrue,
+            yhat,
+            labels=present,
+            target_names=[self.signs[i] for i in present],
+            output_dict=True,
+            zero_division=0,
+        )
+        return {
+            "accuracy": float(accuracy_score(ytrue, yhat)),
+            "top3_accuracy": float(np.mean((top3 == ytrue[:, None]).any(axis=1))),
+            "macro_f1": float(report["macro avg"]["f1-score"]),
+            "per_sign": {self.signs[i]: report[self.signs[i]] for i in present},
+            "signs": list(self.signs),  # order of the rows (real) and columns (predicted) below
+            "confusion_matrix": confusion_matrix(ytrue, yhat, labels=range(len(self.signs))).tolist(),
+        }
+
     def option3(self):
+        metrics = self._evaluate()
         self.model_path.parent.mkdir(parents=True, exist_ok=True)
         self.model.save(str(self.model_path))
         # index i of the model output is labels["signs"][i]; RealtimeDetection reads this instead of the code's sign list
         labels = {"signs": list(self.signs), "frames": self.input_shape[0], "feature_dim": int(self.input_shape[1])}
         labels_path = self.model_path.with_suffix(".labels.json")  # one per model, so several models can share a folder
-        labels_path.write_text(json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf-8")
+        for path, content in (
+            (labels_path, labels),
+            (self.model_path.with_suffix(".splits.json"), self.splits),
+            (self.model_path.with_suffix(".metrics.json"), metrics),
+        ):
+            path.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
         self.logger.info(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
 
         return f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'"
 
     def option4(self):
-        print("Prueba de evaluación usando CM y Accuracy. \n")
-        self.logger.info("Prueba de evaluación usando CM y Accuracy.")
+        print("Evaluación del modelo en el conjunto de test:\n")
+        metrics = self._evaluate()
+        summary = (
+            f"Exactitud: {metrics['accuracy']:.4f} | Top-3: {metrics['top3_accuracy']:.4f} | "
+            f"Macro-F1: {metrics['macro_f1']:.4f}"
+        )
+        print(summary)
+        self.logger.info(summary)
 
-        yhat = self.model.predict(self.x_test)
-        ytrue = np.argmax(self.y_test, axis=1).tolist()
-        yhat = np.argmax(yhat, axis=1).tolist()
-        clasiffication = multilabel_confusion_matrix(ytrue, yhat)
-        print(clasiffication)
-        model_precission = accuracy_score(ytrue, yhat)
-        print(model_precission)
+        print("\nPor signo:")
+        for sign, m in metrics["per_sign"].items():
+            print(
+                f"  {sign}: precisión {m['precision']:.2f}, recall {m['recall']:.2f}, "
+                f"F1 {m['f1-score']:.2f}, secuencias {int(m['support'])}"
+            )
+        print("\nMatriz de confusión (filas: signo real, columnas: predicción, en este orden):")
+        print(", ".join(metrics["signs"]))
+        print(np.array(metrics["confusion_matrix"]))
 
         return "Evaluación completada"
 

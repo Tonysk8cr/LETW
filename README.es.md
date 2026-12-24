@@ -73,8 +73,8 @@ Usa las opciones del menú en este orden:
 | 2 | Editar y recortar videos | *Aún no está implementada.* No hace nada. |
 | **3** | Procesar y extraer datos de video | Extrae los puntos clave de tus videos a `MP_Data/`. Primero pide la confianza de MediaPipe. |
 | 4 | Procesar videos en lote | Pasa MediaPipe por los videos para que revises la detección. **No guarda datos.** |
-| **5** | Label Data | Etiqueta las secuencias y las divide 70 / 15 / 15 en entrenamiento, validación y prueba. |
-| **6** | Train LSTM | Entrena el modelo. Dentro de su menú, la opción 3 guarda el modelo y su archivo `.labels.json`. |
+| **5** | Label Data | Etiqueta las secuencias y las divide en entrenamiento, validación y prueba (cerca de 70 / 15 / 15), [sin compartir videos ni personas](#cómo-se-dividen-los-datos). |
+| **6** | Train LSTM | Entrena el modelo. Dentro de su menú, la opción 3 guarda el modelo con sus archivos de etiquetas, división y métricas, y la opción 4 muestra el reporte de evaluación. |
 | **7** | Detección en tiempo real | Carga el modelo guardado y abre la cámara para mostrar la seña reconocida en vivo. |
 | 8 | Salir | Cierra la aplicación. |
 
@@ -93,17 +93,33 @@ workspace/Test_Videos/
     └── …
 ```
 
+Graba **al menos 3 videos distintos por seña**; entre más, mejor. Si participan varias personas, pon las iniciales de cada una entre paréntesis en el nombre del archivo, solo con letras: `HOLA1(YO).mp4`, `HOLA2(PA).mp4`.
+
 > [!TIP]
 > Con la opción 4 puedes revisar un video antes de extraerlo. Si faltan puntos, vuelve a grabar el video o baja la confianza.
 
-### El modelo y su archivo de etiquetas
+### Cómo se dividen los datos
 
-La opción 6 guarda dos archivos juntos:
+La extracción repite tus videos hasta llegar a la cantidad de secuencias configurada, así que las secuencias de un mismo video son casi idénticas. Para que el resultado de prueba sea honesto, todas van al mismo conjunto:
+
+- **Por persona**, cuando todos los videos indican quién hace la seña y hay 3 personas o más: nadie aparece en dos conjuntos.
+- **Por video**, en los demás casos: ningún video aparece en dos conjuntos. Una seña con menos de 3 videos solo se usa para entrenar, y la aplicación te avisa.
+
+Los tamaños cuentan personas o videos, no secuencias, así que con pocos datos se alejan de 70 / 15 / 15. Con 3 personas, a cada conjunto le toca una.
+
+> [!IMPORTANT]
+> Los puntos clave extraídos antes de esta función no indican de qué video provienen. Ejecuta la opción 3 de nuevo y luego entrena y guarda con la opción 6.
+
+### El modelo y sus archivos
+
+La opción 6 guarda cuatro archivos juntos:
 
 - `action_recognition_model.keras`: el modelo entrenado.
 - `action_recognition_model.labels.json`: las señas en el orden en que el modelo las devuelve, más los cuadros y el tamaño de puntos clave que espera.
+- `action_recognition_model.splits.json`: las secuencias, los videos y las personas de cada conjunto.
+- `action_recognition_model.metrics.json`: exactitud, exactitud top-3, macro-F1, resultados por seña y matriz de confusión en el conjunto de prueba.
 
-La opción 7 necesita los dos. Si falta alguno, o no coinciden entre sí, se detiene con un error antes de abrir la cámara. Para arreglarlo, entrena y guarda de nuevo. Como las señas salen de este archivo, cambiar la lista de señas en el código nunca cambia lo que predice un modelo ya entrenado.
+La opción 7 necesita el modelo y sus etiquetas. Si falta alguno, o no coinciden entre sí, se detiene con un error antes de abrir la cámara. Para arreglarlo, entrena y guarda de nuevo. Como las señas salen de este archivo, cambiar la lista de señas en el código nunca cambia lo que predice un modelo ya entrenado.
 
 ### Ver el progreso del entrenamiento
 
@@ -218,6 +234,8 @@ LEALE/
     ├── Logs/                        # registros de TensorBoard
     ├── action_recognition_model.keras
     ├── action_recognition_model.labels.json
+    ├── action_recognition_model.splits.json
+    ├── action_recognition_model.metrics.json
     └── app.log
 ```
 

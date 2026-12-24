@@ -166,6 +166,20 @@ Example `config.json`:
 
 TensorFlow is the default backend. To use JAX or PyTorch instead, run:
 
+Windows (PowerShell):
+
+```powershell
+# JAX
+$env:KERAS_BACKEND = "jax"; uv run --group jax ./src/App.py
+
+# PyTorch
+$env:KERAS_BACKEND = "torch"; uv run --group torch ./src/App.py
+```
+
+The variable stays set until you close the terminal. To go back to TensorFlow, run `Remove-Item Env:KERAS_BACKEND`.
+
+macOS / Linux:
+
 ```bash
 # JAX
 uv run --group jax env KERAS_BACKEND=jax python ./src/App.py

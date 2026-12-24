@@ -2,6 +2,9 @@
 # Updated by Anthony Villalobos 03/09/2025
 
 
+import json
+from pathlib import Path
+
 import cv2
 import numpy as np
 from keras.models import load_model
@@ -12,12 +15,13 @@ from Utilities import Utilities
 class RealtimeDetection:
     """
     This class is used to perform the real time prediction using the webcam and the model previously trained.
-    Parameters:
-    signs: The list of signs that the model can recognize.
+    The signs, frames and feature size come from labels.json saved next to the model, never from the code's sign list.
     """
 
-    def __init__(self, signs, confidence):
-        self.signs = signs
+    def __init__(self, confidence):
+        self.signs = None
+        self.frames = None
+        self.feature_dim = None
         self.confidence = confidence
         self.logger = Utilities.setup_logging()
         self.sequence = []
@@ -41,6 +45,7 @@ class RealtimeDetection:
         model_path = Utilities.model_route()
         model = load_model(model_path)
         print(model.summary())
+        self.load_labels(model, Path(model_path).parent / "labels.json")
 
         cap = cv2.VideoCapture(0)
         if not cap.isOpened():
@@ -58,14 +63,14 @@ class RealtimeDetection:
 
                 image, keypoints, success = holistic.process_frame(frame, draw_results=True)
 
-                if not success or keypoints.shape != (1662,):  # leave the comma
+                if not success or keypoints.shape != (self.feature_dim,):  # leave the comma
                     print("Keypoints inválidos, saltando frame")
                     continue
 
                 self.sequence.append(keypoints)
-                self.sequence = self.sequence[-30:]
+                self.sequence = self.sequence[-self.frames :]
 
-                if len(self.sequence) == 30:
+                if len(self.sequence) == self.frames:
                     preds = model.predict(np.expand_dims(self.sequence, axis=0))[0]
                     predicted_class = np.argmax(preds)
                     confidence = preds[predicted_class]
@@ -114,6 +119,20 @@ class RealtimeDetection:
             cap.release()
             cv2.destroyAllWindows()
             return self.sentence  # Return the recognized sentence
+
+    def load_labels(self, model, labels_path):
+        """Read labels.json and refuse to run if it does not describe this model."""
+        if not labels_path.exists():
+            raise FileNotFoundError(f"No se encontró {labels_path}. Vuelva a entrenar y guardar el modelo.")
+        labels = json.loads(labels_path.read_text(encoding="utf-8"))
+        signs, frames, feature_dim = labels["signs"], labels["frames"], labels["feature_dim"]
+
+        if model.output_shape[-1] != len(signs):
+            raise ValueError(f"El modelo tiene {model.output_shape[-1]} salidas pero labels.json tiene {len(signs)} signos")
+        if tuple(model.input_shape[1:]) != (frames, feature_dim):
+            raise ValueError(f"Entrada del modelo {model.input_shape[1:]} no coincide con labels.json {(frames, feature_dim)}")
+
+        self.signs, self.frames, self.feature_dim = signs, frames, feature_dim
 
     def visualize(self, input_frame, results):
         output_frame = input_frame.copy()

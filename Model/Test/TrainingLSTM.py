@@ -1,6 +1,7 @@
 # Developed by Anthony Villalobos 08/01/2025
 # Updated by Anthony Villalobos 30/12/2025
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,8 @@ class TrainingLSTM:
         self.model = None
         self.labeller = DataLabelling(signs=signs, repetitions=repetitions, frames=frames, mp_path=mp_path)
         self.signs = signs
+        self.frames = frames
+        self.input_shape = None  # (frames, feature_dim) of the trained model, written to labels.json on save
         self.logger = Utilities.setup_logging()
 
         # Data attributes
@@ -48,8 +51,10 @@ class TrainingLSTM:
             BatchNormalization: Normalization to stabilize the learning process
             DropOut: turns some neurons off to avoid overfitting, 30% of the neurons will be turned off
             """
+            # frames from config, feature_dim from the extracted keypoints
+            input_shape = (self.frames, np.shape(x_train)[-1])
             model.add(
-                LSTM(64, return_sequences=True, activation="tanh", input_shape=(30, 1662), recurrent_dropout=0.2)
+                LSTM(64, return_sequences=True, activation="tanh", input_shape=input_shape, recurrent_dropout=0.2)
             )
             model.add(BatchNormalization())
             model.add(Dropout(0.3))
@@ -98,6 +103,7 @@ class TrainingLSTM:
             return None
 
         self.model = model
+        self.input_shape = input_shape
         self.x_train, self.x_val, self.x_test, self.y_train, self.y_val, self.y_test = (
             x_train, x_val, x_test, y_train, y_val, y_test
         )
@@ -123,10 +129,13 @@ class TrainingLSTM:
         return "Prueba de predicciones completada"
 
     def option3(self):
-        self.model.save("action_recognition_model.keras")
-        # self.model.load_weights('action_recognition_model.keras')
+        model_path = Path("action_recognition_model.keras")
+        self.model.save(str(model_path))
+        # index i of the model output is labels["signs"][i]; RealtimeDetection reads this instead of the code's sign list
+        labels = {"signs": list(self.signs), "frames": self.input_shape[0], "feature_dim": int(self.input_shape[1])}
+        (model_path.parent / "labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        return "Modelo guardado como 'action_recognition_model.keras'"
+        return "Modelo guardado como 'action_recognition_model.keras' con 'labels.json'"
 
     def option4(self):
         print("Prueba de evaluación usando CM y Accuracy. \n")

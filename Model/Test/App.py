@@ -184,7 +184,7 @@ def cmd_run_realtime_detection(ctx: Context) -> bool:
 
     # Real-time detection
     print(Strings.RealtimeDetection.TEST_MSG)
-    deteccion = RealtimeDetection(signs=ctx.signs, confidence=confidence)
+    deteccion = RealtimeDetection(confidence=confidence)
     deteccion.real_time_detection()
     return True
 

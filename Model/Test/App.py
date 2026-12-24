@@ -2,6 +2,8 @@
 # Adapted to use a VIDEO instead of the camera
 # Updated by Anthony Villalobos 23/09/2025
 
+import argparse
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -57,6 +59,46 @@ class Context:
         )
 
 
+def load_workspace(workspace: Path) -> Context:
+    """Build the Context from <workspace>/config.json. Missing fields keep the defaults; bad values raise ValueError."""
+    workspace = workspace.resolve()
+    config_path = workspace / "config.json"
+    if not config_path.is_file():
+        raise ValueError(f"No se encontró {config_path}")
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{config_path} no es un JSON válido: {e}") from e
+
+    experiment = config.get("experiment", {})
+    paths = config.get("paths", {})
+    parameters = config.get("parameters", {})
+
+    signs = experiment.get("selected_actions", list(Context.DEFAULT_SIGNS))
+    if not signs or not isinstance(signs, list) or not all(isinstance(s, str) and s.strip() for s in signs):
+        raise ValueError("experiment.selected_actions debe ser una lista de nombres de signos")
+    repetitions = parameters.get("sequences_per_action", Context.DEFAULT_REPETITIONS)
+    frames = parameters.get("frames_per_sequence", Context.DEFAULT_FRAMES)
+    for name, value in (("sequences_per_action", repetitions), ("frames_per_sequence", frames)):
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"parameters.{name} debe ser un entero positivo")
+    confidence = parameters.get("detection_confidence", Context.DEFAULT_CONFIDENCE)
+    if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+        raise ValueError("parameters.detection_confidence debe estar entre 0 y 1")
+
+    logger.info(f"Workspace {workspace}: proyecto '{config.get('project', {}).get('name', '')}', experimento '{experiment.get('name', '')}'")
+    return Context(
+        repetitions=repetitions,
+        frames=frames,
+        signs=[s.strip().upper() for s in signs],  # video folders are matched upper-cased
+        video_paths=str(workspace / paths.get("raw_video_dir", "Test_Videos")),
+        mp_path=str(workspace / paths.get("processed_data_dir", "MP_Data")),
+        unedited_videos=str(workspace / "Unedited_videos"),
+        workspace_path=workspace,
+        confidence=float(confidence),
+    )
+
+
 # Options for the main menu
 # ---------------------------------
 
@@ -70,12 +112,12 @@ def _get_user_confidence(current_confidence: float) -> float:
         if 0 <= val <= 1:
             print(Strings.Confidence.SET_MSG.format(val))
             return val
-        print(Strings.Confidence.OUT_OF_RANGE.format(Context.DEFAULT_CONFIDENCE))
+        print(Strings.Confidence.OUT_OF_RANGE.format(current_confidence))
     except ValueError:
         print(Strings.Confidence.INVALID_INPUT)
 
-    print(Strings.Confidence.SET_MSG.format(Context.DEFAULT_CONFIDENCE))
-    return Context.DEFAULT_CONFIDENCE
+    print(Strings.Confidence.SET_MSG.format(current_confidence))
+    return current_confidence
 
 
 def _create_video_processor(ctx: Context, confidence: float, directory: str | None = None) -> VideoBatchProcessor:
@@ -92,7 +134,9 @@ def _create_video_processor(ctx: Context, confidence: float, directory: str | No
 
 def cmd_create_project_directories(ctx: Context) -> bool:
     """Create the required project directory structure."""
-    command = CreateProjectDirsCommand(ctx.workspace_path, ctx.repetitions, signs=ctx.signs)
+    command = CreateProjectDirsCommand(
+        Path(ctx.mp_path), Path(ctx.video_paths), Path(ctx.unedited_videos), ctx.repetitions, signs=ctx.signs
+    )
     return command.execute()
 
 
@@ -199,12 +243,23 @@ def cmd_exit_program() -> bool:
 def main() -> None:
     logger.info("Programa iniciado")
 
-    paths = Utilities.training_paths()
-    ctx = Context(
-        video_paths=paths[0],
-        mp_path=paths[1],
-        unedited_videos=paths[2],
-    )
+    parser = argparse.ArgumentParser(description="LETW")
+    parser.add_argument("--workspace", type=Path, help="Carpeta con config.json; todo se lee y guarda ahí")
+    args = parser.parse_args()
+
+    if args.workspace:
+        try:
+            ctx = load_workspace(args.workspace)
+        except ValueError as e:
+            logger.error(f"Configuración inválida: {e}")
+            raise SystemExit(f"Configuración inválida: {e}") from e
+    else:
+        paths = Utilities.training_paths()
+        ctx = Context(
+            video_paths=paths[0],
+            mp_path=paths[1],
+            unedited_videos=paths[2],
+        )
 
     logger.info(str(ctx))
 

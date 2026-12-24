@@ -2,33 +2,39 @@ name: Python CI
 
 on:
   push:
-    branches: [ main, Dev ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, Dev ]
+    branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     
-    strategy:
-      matrix:
-        python-version: ['3.11', '3.12']
-    
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+    - name: Set up Python
+      uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: '3.12'
     
     - name: Install uv
       run: |
         pip install uv
     
+    # Keep this Ruff version equal to the one in .pre-commit-config.yaml
+    - name: Lint with Ruff
+      run: uvx ruff@0.1.11 check .
+
+    - name: Check formatting with Ruff
+      run: uvx ruff@0.1.11 format --check .
+
     - name: Install dependencies with uv
       run: |
-        uv sync
+        uv sync --locked
     
     - name: Check syntax with Python
       run: |

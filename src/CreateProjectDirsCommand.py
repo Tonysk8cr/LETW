@@ -11,7 +11,9 @@ from Utilities import Utilities
 class CreateProjectDirsCommand:
     """Command to create the required project directory structure."""
 
-    def __init__(self, mp_data_path: Path, video_data_path: Path, unedited_videos_path: Path, repetitions: int, signs: list[str]):
+    def __init__(
+        self, mp_data_path: Path, video_data_path: Path, unedited_videos_path: Path, repetitions: int, signs: list[str]
+    ):
         self.mp_data_path = mp_data_path
         self.video_data_path = video_data_path
         self.unedited_videos_path = unedited_videos_path

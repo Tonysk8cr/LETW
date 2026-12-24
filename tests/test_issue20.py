@@ -44,8 +44,12 @@ def load():
     keras = types.ModuleType("keras")
     stubs = {
         "keras": keras,
-        "keras.callbacks": types.SimpleNamespace(EarlyStopping=MagicMock(), ReduceLROnPlateau=MagicMock(), TensorBoard=MagicMock()),
-        "keras.layers": types.SimpleNamespace(LSTM=MagicMock(), BatchNormalization=MagicMock(), Dense=MagicMock(), Dropout=MagicMock()),
+        "keras.callbacks": types.SimpleNamespace(
+            EarlyStopping=MagicMock(), ReduceLROnPlateau=MagicMock(), TensorBoard=MagicMock()
+        ),
+        "keras.layers": types.SimpleNamespace(
+            LSTM=MagicMock(), BatchNormalization=MagicMock(), Dense=MagicMock(), Dropout=MagicMock()
+        ),
         "keras.models": types.SimpleNamespace(Sequential=FakeSequential),
         "keras.optimizers": types.SimpleNamespace(Adam=MagicMock()),
         "sklearn": types.ModuleType("sklearn"),
@@ -67,7 +71,7 @@ class TestTrainingMenu(unittest.TestCase):
 
     def setUp(self):
         FakeSequential.fail_fit = False
-        self.trainer = self.module.TrainingLSTM(["HOLA", "ADIOS"], 1, 30, Path("."), "model.keras", 10)
+        self.trainer = self.module.TrainingLSTM(["HOLA", "ADIOS"], 1, 30, Path(), "model.keras", 10)
         self.split = ([0], [0], ["test"], [0], [0], [[1, 0]])
         self.trainer.labeller.split_data.return_value = self.split
 

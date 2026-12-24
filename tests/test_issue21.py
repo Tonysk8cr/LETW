@@ -2,12 +2,12 @@
 
 import importlib.util
 import json
-from contextlib import redirect_stdout
-from io import StringIO
 import sys
 import tempfile
 import types
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -39,7 +39,7 @@ class TestLabelsFile(unittest.TestCase):
         self.dir = Path(self.temp.name)
 
     def save_trained(self, signs):
-        trainer = load_training().TrainingLSTM(signs, 1, 30, Path("."), self.dir / "sub" / "g.keras", 10)
+        trainer = load_training().TrainingLSTM(signs, 1, 30, Path(), self.dir / "sub" / "g.keras", 10)
         trainer.labeller.split_data.return_value = ([[[0.0] * 1662] * 30], [0], ["t"], [0], [0], [[1, 0]])
         trainer.option1(MagicMock())
         trainer.option3()
@@ -113,7 +113,10 @@ class TestEarlyExit(unittest.TestCase):
     def test_broken_labels_file(self):
         self.model_path.touch()
         labels_path = self.model_path.with_suffix(".labels.json")
-        for content, expected in (("{not json", "no es un JSON válido"), ('{"signs": ["A", "B"]}', "le falta el campo")):
+        for content, expected in (
+            ("{not json", "no es un JSON válido"),
+            ('{"signs": ["A", "B"]}', "le falta el campo"),
+        ):
             labels_path.write_text(content, encoding="utf-8")
             with self.subTest(content=content):
                 self.assertIn(expected, self.run_detection())

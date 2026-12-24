@@ -6,7 +6,7 @@ import argparse
 import json
 import logging
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from CreateProjectDirsCommand import CreateProjectDirsCommand
 from DataLabelling import DataLabelling
@@ -65,6 +65,17 @@ class Context:
         )
 
 
+def _path_inside(workspace: Path, field_name: str, value: object) -> str:
+    """Return value as a path in the workspace; raise ValueError if it is not text or leads outside."""
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} debe ser un texto con una ruta dentro del workspace")
+    # PureWindowsPath understands both / and \. Checked before resolve(), which would contact a network path.
+    pure = PureWindowsPath(value)
+    if pure.anchor or ".." in pure.parts or not (workspace / value).resolve().is_relative_to(workspace):
+        raise ValueError(f"{field_name} debe ser una ruta relativa dentro del workspace, sin '..': {value}")
+    return str(workspace / value)
+
+
 def load_workspace(workspace: Path) -> Context:
     """Build the Context from <workspace>/config.json. Missing fields keep the defaults; bad values raise ValueError."""
     workspace = workspace.resolve()
@@ -75,39 +86,53 @@ def load_workspace(workspace: Path) -> Context:
         config = json.loads(config_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise ValueError(f"{config_path} no es un JSON válido: {e}") from e
+    if not isinstance(config, dict):
+        raise ValueError(f"{config_path} debe contener un objeto JSON")
 
-    experiment = config.get("experiment", {})
-    paths = config.get("paths", {})
-    parameters = config.get("parameters", {})
+    sections = {name: config.get(name, {}) for name in ("project", "experiment", "paths", "parameters", "training")}
+    for name, section in sections.items():
+        if not isinstance(section, dict):
+            raise ValueError(f"{name} debe ser un objeto JSON")
+    experiment, paths, parameters = sections["experiment"], sections["paths"], sections["parameters"]
 
     signs = experiment.get("selected_actions", list(Context.DEFAULT_SIGNS))
     if not signs or not isinstance(signs, list) or not all(isinstance(s, str) and s.strip() for s in signs):
         raise ValueError("experiment.selected_actions debe ser una lista de nombres de signos")
+    signs = [s.strip().upper() for s in signs]  # video folders are matched upper-cased
+    for sign in signs:
+        if PureWindowsPath(sign).name != sign or not sign.strip(". "):  # each sign is used as a folder name
+            raise ValueError(f"experiment.selected_actions: '{sign}' no es un nombre de carpeta válido")
     repetitions = parameters.get("sequences_per_action", Context.DEFAULT_REPETITIONS)
     frames = parameters.get("frames_per_sequence", Context.DEFAULT_FRAMES)
-    epochs = config.get("training", {}).get("epochs", Context.DEFAULT_EPOCHS)
-    for name, value in (("parameters.sequences_per_action", repetitions), ("parameters.frames_per_sequence", frames), ("training.epochs", epochs)):
-        if type(value) is not int or value <= 0:
+    epochs = sections["training"].get("epochs", Context.DEFAULT_EPOCHS)
+    for name, value in (
+        ("parameters.sequences_per_action", repetitions),
+        ("parameters.frames_per_sequence", frames),
+        ("training.epochs", epochs),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f"{name} debe ser un entero positivo")
     model_filename = paths.get("output_model_filename", Context.DEFAULT_MODEL_FILENAME)
     if not isinstance(model_filename, str) or not model_filename.endswith(".keras"):
         raise ValueError("paths.output_model_filename debe terminar en .keras")
     confidence = parameters.get("detection_confidence", Context.DEFAULT_CONFIDENCE)
-    if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+    if isinstance(confidence, bool) or not isinstance(confidence, int | float) or not 0 <= confidence <= 1:
         raise ValueError("parameters.detection_confidence debe estar entre 0 y 1")
 
-    logger.info(f"Workspace {workspace}: proyecto '{config.get('project', {}).get('name', '')}', experimento '{experiment.get('name', '')}'")
+    logger.info(
+        f"Workspace {workspace}: proyecto '{sections['project'].get('name', '')}', experimento '{experiment.get('name', '')}'"
+    )
     return Context(
         repetitions=repetitions,
         frames=frames,
-        signs=[s.strip().upper() for s in signs],  # video folders are matched upper-cased
-        video_paths=str(workspace / paths.get("raw_video_dir", "Test_Videos")),
-        mp_path=str(workspace / paths.get("processed_data_dir", "MP_Data")),
+        signs=signs,
+        video_paths=_path_inside(workspace, "paths.raw_video_dir", paths.get("raw_video_dir", "Test_Videos")),
+        mp_path=_path_inside(workspace, "paths.processed_data_dir", paths.get("processed_data_dir", "MP_Data")),
         unedited_videos=str(workspace / "Unedited_videos"),
         workspace_path=workspace,
         confidence=float(confidence),
         epochs=epochs,
-        model_path=str(workspace / model_filename),
+        model_path=_path_inside(workspace, "paths.output_model_filename", model_filename),
     )
 
 
@@ -155,7 +180,8 @@ def cmd_create_project_directories(ctx: Context) -> bool:
 def cmd_video_editing_placeholder(ctx: Context) -> bool:
     return True  # Placeholder for future video editing command
 
-#Sub menu for option 3
+
+# Sub menu for option 3
 def cmd_extract_data_from_videos(ctx: Context) -> bool:
     """Extract keypoint data from video files."""
     confidence = _get_user_confidence(ctx.confidence)
@@ -194,7 +220,7 @@ def cmd_extract_data_from_videos(ctx: Context) -> bool:
     return True
 
 
-# sub menu for option 4 
+# sub menu for option 4
 def cmd_process_video_batch(ctx: Context) -> bool:
     """Process a batch of videos."""
     confidence = _get_user_confidence(ctx.confidence)

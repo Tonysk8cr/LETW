@@ -107,7 +107,12 @@ class TrainingLSTM:
         self.model = model
         self.input_shape = input_shape
         self.x_train, self.x_val, self.x_test, self.y_train, self.y_val, self.y_test = (
-            x_train, x_val, x_test, y_train, y_val, y_test
+            x_train,
+            x_val,
+            x_test,
+            y_train,
+            y_val,
+            y_test,
         )
         print(f"\nEvaluación final en test set:\n  Pérdida: {loss:.4f} | Precisión: {acc:.4f}")
         self.logger.info(f"\nEvaluación final en test set:\n  Pérdida: {loss:.4f} | Precisión: {acc:.4f}")

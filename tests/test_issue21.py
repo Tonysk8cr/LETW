@@ -2,6 +2,8 @@
 
 import importlib.util
 import json
+from contextlib import redirect_stdout
+from io import StringIO
 import sys
 import tempfile
 import types
@@ -73,6 +75,48 @@ class TestLabelsFile(unittest.TestCase):
         detector = load_realtime().RealtimeDetection(confidence=0.5, model_path=self.dir / "g.keras")
         with self.assertRaises(FileNotFoundError):
             detector.load_labels(MagicMock(), self.dir / "labels.json")
+
+
+class TestEarlyExit(unittest.TestCase):
+    """Missing or broken files stop detection with a specific message, before the camera opens."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.model_path = Path(self.temp.name) / "g.keras"
+        self.module = load_realtime()
+        self.module.load_model = MagicMock(
+            return_value=types.SimpleNamespace(output_shape=(None, 2), input_shape=(None, 30, 1662), summary=lambda: "")
+        )
+
+    def run_detection(self):
+        out = StringIO()
+        with redirect_stdout(out):
+            result = self.module.RealtimeDetection(confidence=0.5, model_path=self.model_path).real_time_detection()
+        self.assertIsNone(result)
+        self.module.cv2.VideoCapture.assert_not_called()
+        return out.getvalue()
+
+    def test_missing_model(self):
+        self.assertIn("No se encontró el modelo", self.run_detection())
+        self.module.load_model.assert_not_called()
+
+    def test_unloadable_model(self):
+        self.model_path.touch()
+        self.module.load_model.side_effect = OSError("corrupt")
+        self.assertIn("No se pudo cargar el modelo", self.run_detection())
+
+    def test_missing_labels_file(self):
+        self.model_path.touch()
+        self.assertIn("g.labels.json", self.run_detection())
+
+    def test_broken_labels_file(self):
+        self.model_path.touch()
+        labels_path = self.model_path.with_suffix(".labels.json")
+        for content, expected in (("{not json", "no es un JSON válido"), ('{"signs": ["A", "B"]}', "le falta el campo")):
+            labels_path.write_text(content, encoding="utf-8")
+            with self.subTest(content=content):
+                self.assertIn(expected, self.run_detection())
 
 
 if __name__ == "__main__":

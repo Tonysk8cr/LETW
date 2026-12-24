@@ -4,6 +4,7 @@
 
 import argparse
 import json
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -15,7 +16,8 @@ from TrainingLSTM import TrainingLSTM
 from Utilities import Utilities
 from VideoBatchProcessor import VideoBatchProcessor
 
-logger = Utilities.setup_logging()
+DEFAULT_WORKSPACE = Path(__file__).resolve().parents[1] / "workspace"  # used when --workspace is not given
+logger = logging.getLogger(__name__)  # its file is set in main(), once the workspace is known
 
 
 @dataclass
@@ -48,7 +50,7 @@ class Context:
     video_paths: str = ""
     mp_path: str = ""
     unedited_videos: str = ""
-    workspace_path: Path = field(default_factory=lambda: Path(__file__).resolve().parent)
+    workspace_path: Path = field(default_factory=lambda: DEFAULT_WORKSPACE)
     confidence: float = DEFAULT_CONFIDENCE
     epochs: int = DEFAULT_EPOCHS
     model_path: str = ""
@@ -258,26 +260,29 @@ def cmd_exit_program() -> bool:
 
 
 def main() -> None:
-    logger.info("Programa iniciado")
-
     parser = argparse.ArgumentParser(description="LETW")
     parser.add_argument("--workspace", type=Path, help="Carpeta con config.json; todo se lee y guarda ahí")
     args = parser.parse_args()
 
     if args.workspace:
+        if args.workspace.is_dir():  # a missing folder is reported by load_workspace below
+            Utilities.setup_logging(str(args.workspace / "app.log"))
         try:
             ctx = load_workspace(args.workspace)
         except ValueError as e:
             logger.error(f"Configuración inválida: {e}")
             raise SystemExit(f"Configuración inválida: {e}") from e
     else:
-        paths = Utilities.training_paths()
+        DEFAULT_WORKSPACE.mkdir(exist_ok=True)
+        Utilities.setup_logging(str(DEFAULT_WORKSPACE / "app.log"))
         ctx = Context(
-            video_paths=paths[0],
-            mp_path=paths[1],
-            unedited_videos=paths[2],
-            model_path=Utilities.model_route(),  # same file training saves to and realtime loads
+            video_paths=str(DEFAULT_WORKSPACE / "Test_Videos"),
+            mp_path=str(DEFAULT_WORKSPACE / "MP_Data"),
+            unedited_videos=str(DEFAULT_WORKSPACE / "Unedited_videos"),
+            model_path=str(DEFAULT_WORKSPACE / Context.DEFAULT_MODEL_FILENAME),
         )
+
+    logger.info("Programa iniciado")
 
     logger.info(str(ctx))
 

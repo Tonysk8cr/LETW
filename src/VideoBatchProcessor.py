@@ -32,6 +32,15 @@ class VideoBatchProcessor:
         self.confidence = confidence
         self.mp_path = mp_path
 
+    def _videos_by_action(self):
+        """Videos of the selected signs only; warns about selected signs that have no videos."""
+        videos = Utilities.get_video_by_action(self.directory, actions=self.signs)
+        missing = [s for s in self.signs if s.upper() not in videos]
+        if missing:
+            print(f"Advertencia: no hay videos en {self.directory} para: {', '.join(missing)}")
+            self.logger.warning(f"No hay videos en {self.directory} para: {missing}")
+        return videos
+
     def run(self):
         """This will process the videos in teh directory, but only if there is one video directly on the folder example
         /Videos
@@ -98,7 +107,7 @@ class VideoBatchProcessor:
         """This will extract the keypoints from the videos in the directory
         Used when the user selects option 3 and then 2 from the main menu
         """
-        all_videos = Utilities.get_video_by_action(self.directory, actions=self.signs)
+        all_videos = self._videos_by_action()
         self.counter = 0
         start_time = time.perf_counter()
 
@@ -131,7 +140,7 @@ class VideoBatchProcessor:
         """Processes all videos in the parent directory, assuming they are organized by action.
         Used when the user selects option 2 and then 2 from the main menu
         """
-        action_video_dict = Utilities.get_video_by_action(self.directory, actions=self.signs)
+        action_video_dict = self._videos_by_action()
         start_time = time.perf_counter()
 
         for action, video_paths in action_video_dict.items():

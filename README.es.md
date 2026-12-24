@@ -18,7 +18,7 @@ LETW convierte tus propios videos de señas en puntos clave (keypoints) del cuer
 - [Cómo funciona](#cómo-funciona)
 - [Inicio rápido](#inicio-rápido)
 - [Flujo de trabajo](#flujo-de-trabajo)
-- [Configuración](#configuración)
+- [Workspaces y configuración](#workspaces-y-configuración)
 - [Otros backends de Keras](#otros-backends-de-keras)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Contribuir](#contribuir)
@@ -32,7 +32,7 @@ LETW convierte tus propios videos de señas en puntos clave (keypoints) del cuer
 flowchart LR
     A[Videos de señas] -->|MediaPipe Holistic| B[Puntos clave<br/>arreglos .npy]
     B -->|etiquetar + dividir| C[Conjuntos de entrenamiento / validación / prueba]
-    C -->|LSTM de Keras| D[action_recognition_model.keras]
+    C -->|LSTM de Keras| D[Modelo .keras<br/>+ .labels.json]
     D --> E[Detección en vivo con la cámara]
 ```
 
@@ -53,11 +53,13 @@ flowchart LR
 ```bash
 git clone https://github.com/Tonysk8cr/LETW.git
 cd LETW
-uv sync                        # crea .venv e instala todo, TensorFlow incluido
-uv run ./Model/Test/App.py     # inicia la aplicación
+uv sync                 # crea .venv e instala todo, TensorFlow incluido
+uv run ./src/App.py     # inicia la aplicación
 ```
 
 La aplicación es un menú de consola.
+
+Todo lo que la aplicación lee y escribe (videos, puntos clave, modelo, registros) está en la carpeta `workspace/`. Git la ignora. Para mantener varios experimentos separados, mira [Workspaces y configuración](#workspaces-y-configuración).
 
 ---
 
@@ -67,13 +69,13 @@ Usa las opciones del menú en este orden:
 
 | # | Opción del menú | Qué hace |
 |---|---|---|
-| **1** | Crear directorios necesarios | Crea `MP_Data/`, `Test_Videos/` y `Unedited_videos/` dentro de `Model/Test/`, más una subcarpeta por seña. |
+| **1** | Crear directorios necesarios | Crea `Test_Videos/`, `MP_Data/` y `Unedited_videos/` en el workspace, con una subcarpeta por seña. |
 | 2 | Editar y recortar videos | *Aún no está implementada.* No hace nada. |
-| **3** | Procesar y extraer datos de video | Extrae los puntos clave de tus videos a `MP_Data/`. Primero pide la confianza de MediaPipe (por defecto `0.7`). |
-| 4 | Procesar videos en lote | Reproduce los videos con los puntos detectados para que los revises. **No guarda datos.** |
+| **3** | Procesar y extraer datos de video | Extrae los puntos clave de tus videos a `MP_Data/`. Primero pide la confianza de MediaPipe. |
+| 4 | Procesar videos en lote | Pasa MediaPipe por los videos para que revises la detección. **No guarda datos.** |
 | **5** | Label Data | Etiqueta las secuencias y las divide 70 / 15 / 15 en entrenamiento, validación y prueba. |
-| **6** | Train LSTM | Entrena el modelo. Guarda `action_recognition_model.keras` y los registros de TensorBoard en `Logs/`. |
-| **7** | Detección en tiempo real | Abre la cámara y muestra la seña reconocida en vivo. |
+| **6** | Train LSTM | Entrena el modelo. Dentro de su menú, la opción 3 guarda el modelo y su archivo `.labels.json`. |
+| **7** | Detección en tiempo real | Carga el modelo guardado y abre la cámara para mostrar la seña reconocida en vivo. |
 | 8 | Salir | Cierra la aplicación. |
 
 ### Paso 1: Agrega tus videos
@@ -81,7 +83,7 @@ Usa las opciones del menú en este orden:
 Después de la opción **1**, coloca tus videos en la carpeta de cada seña. Numéralos desde 1:
 
 ```text
-Model/Test/Test_Videos/
+workspace/Test_Videos/
 ├── HOLA/
 │   ├── HOLA1.mp4
 │   ├── HOLA2.mp4
@@ -94,37 +96,35 @@ Model/Test/Test_Videos/
 > [!TIP]
 > Con la opción 4 puedes revisar un video antes de extraerlo. Si faltan puntos, vuelve a grabar el video o baja la confianza.
 
+### El modelo y su archivo de etiquetas
+
+La opción 6 guarda dos archivos juntos:
+
+- `action_recognition_model.keras`: el modelo entrenado.
+- `action_recognition_model.labels.json`: las señas en el orden en que el modelo las devuelve, más los cuadros y el tamaño de puntos clave que espera.
+
+La opción 7 necesita los dos. Si falta alguno, o no coinciden entre sí, se detiene con un error antes de abrir la cámara. Para arreglarlo, entrena y guarda de nuevo. Como las señas salen de este archivo, cambiar la lista de señas en el código nunca cambia lo que predice un modelo ya entrenado.
+
 ### Ver el progreso del entrenamiento
 
 ```bash
-uv run tensorboard --logdir Logs
+uv run tensorboard --logdir workspace/Logs
 ```
-
-El modelo y `Logs/` se guardan en la carpeta desde donde ejecutaste la aplicación. Git ignora ambos.
 
 ---
 
-## Configuración
+## Workspaces y configuración
 
-Toda la configuración está en la clase `Context` de [`Model/Test/App.py`](Model/Test/App.py):
+Un **workspace** es una carpeta con un experimento: sus videos, puntos clave, modelo y registros.
 
-| Ajuste | Valor por defecto | Significado |
-|---|---|---|
-| `DEFAULT_SIGNS` | `HOLA`, `ADIOS`, `GRACIAS`, … (12 señas) | Las señas que aprende el modelo. Los nombres de las carpetas salen de esta lista. |
-| `DEFAULT_REPETITIONS` | `100` | Secuencias grabadas por seña. |
-| `DEFAULT_FRAMES` | `30` | Cuadros por secuencia. |
-| `DEFAULT_CONFIDENCE` | `0.7` | Confianza de detección de MediaPipe. La aplicación la pregunta antes de extraer y de detectar. |
-
-> [!WARNING]
-> Define tus señas **antes** de usar la opción 1. Si cambias la lista después, repite las opciones 1, 3, 5 y 6.
-
-### Workspaces
-
-Para correr un experimento en su propia carpeta, pon ahí un `config.json` y abre la aplicación con ella:
+- Sin argumentos, la aplicación usa `workspace/` con los valores por defecto de abajo.
+- Con `--workspace`, usa la carpeta que le indiques y lee la configuración de su `config.json`:
 
 ```bash
-uv run ./Model/Test/App.py --workspace /ruta/a/mi_proyecto
+uv run ./src/App.py --workspace /ruta/a/mi_proyecto
 ```
+
+Ejemplo de `config.json`:
 
 ```json
 {
@@ -140,9 +140,25 @@ uv run ./Model/Test/App.py --workspace /ruta/a/mi_proyecto
 }
 ```
 
-- Solo se leen de `raw_video_dir` las carpetas de `selected_actions`, así un mismo conjunto de videos sirve para muchos experimentos.
-- Las rutas son relativas al workspace. Los keypoints se guardan en `processed_data_dir`; el modelo se guarda como `output_model_filename` con sus señas en `<modelo>.labels.json` al lado.
-- Cualquier campo que falte usa el valor por defecto de arriba. Sin `--workspace` la aplicación funciona igual que antes.
+| Campo | Valor por defecto | Significado |
+|---|---|---|
+| `experiment.selected_actions` | `HOLA`, `ADIOS`, `GRACIAS`, … (12 señas) | Las señas que aprende el modelo. Las demás carpetas de `raw_video_dir` se ignoran, así un mismo conjunto de videos sirve para muchos experimentos. |
+| `paths.raw_video_dir` | `Test_Videos` | Dónde están los videos, una carpeta por seña. |
+| `paths.processed_data_dir` | `MP_Data` | Dónde se guardan los puntos clave. Usa un nombre distinto por experimento para conservar los datos de cada uno. |
+| `paths.output_model_filename` | `action_recognition_model.keras` | El archivo del modelo. Su archivo de etiquetas se guarda al lado. |
+| `parameters.sequences_per_action` | `100` | Secuencias por seña. |
+| `parameters.frames_per_sequence` | `30` | Cuadros por secuencia. |
+| `parameters.detection_confidence` | `0.7` | Confianza de detección de MediaPipe. La aplicación igual la pregunta antes de extraer y de detectar. |
+| `training.epochs` | `2000` | Máximo de épocas de entrenamiento. Se detiene antes si la pérdida de validación deja de mejorar. |
+
+- Las rutas son relativas al workspace.
+- Cualquier campo que omitas usa su valor por defecto.
+- Si un valor no es válido, la aplicación se detiene al iniciar y dice cuál campo está mal.
+- `app.log` y la carpeta `Logs/` de TensorBoard también se escriben dentro del workspace.
+- Los valores por defecto están en la clase `Context` de [`src/App.py`](src/App.py).
+
+> [!WARNING]
+> Elige tus señas **antes** de usar la opción 1. Si cambias la lista después, repite las opciones 1, 3, 5 y 6.
 
 ---
 
@@ -152,10 +168,10 @@ TensorFlow es el backend por defecto. Para usar JAX o PyTorch, ejecuta:
 
 ```bash
 # JAX
-uv run --group jax env KERAS_BACKEND=jax python ./Model/Test/App.py
+uv run --group jax env KERAS_BACKEND=jax python ./src/App.py
 
 # PyTorch
-uv run --group torch env KERAS_BACKEND=torch python ./Model/Test/App.py
+uv run --group torch env KERAS_BACKEND=torch python ./src/App.py
 ```
 
 ---
@@ -163,18 +179,28 @@ uv run --group torch env KERAS_BACKEND=torch python ./Model/Test/App.py
 ## Estructura del proyecto
 
 ```text
-Model/Test/
-├── App.py                       # punto de entrada: menú y configuración
-├── CreateProjectDirsCommand.py  # opción 1: creación de carpetas
-├── MediapipeHolistic.py         # extracción de puntos con MediaPipe
-├── DataExtraction.py            # opción 3: videos → .npy
-├── VideoBatchProcessor.py       # opciones 3–4: recorre los videos
-├── DataLabelling.py             # opción 5: etiquetas y división de datos
-├── TrainingLSTM.py              # opción 6: modelo LSTM y entrenamiento
-├── RealtimePrediction.py        # opción 7: detección con la cámara
-├── VideoEditor.py               # opción 2 (en desarrollo)
-├── Strings.py                   # todos los textos de la consola
-└── Utilities.py                 # registros (logging) y funciones compartidas
+LETW/
+├── src/                             # código fuente
+│   ├── App.py                       # punto de entrada: menú, --workspace y config.json
+│   ├── CreateProjectDirsCommand.py  # opción 1: creación de carpetas
+│   ├── MediapipeHolistic.py         # extracción de puntos con MediaPipe
+│   ├── DataExtraction.py            # opción 3: videos → .npy
+│   ├── VideoBatchProcessor.py       # opciones 3–4: recorre los videos
+│   ├── DataLabelling.py             # opción 5: etiquetas y división de datos
+│   ├── TrainingLSTM.py              # opción 6: modelo LSTM y entrenamiento
+│   ├── RealtimePrediction.py        # opción 7: detección con la cámara
+│   ├── VideoEditor.py               # opción 2 (en desarrollo)
+│   ├── Strings.py                   # todos los textos de la consola
+│   └── Utilities.py                 # registros (logging) y funciones compartidas
+├── tests/                           # pruebas unitarias
+└── workspace/                       # workspace por defecto (fuera de git)
+    ├── Test_Videos/                 # tus videos, una carpeta por seña
+    ├── Unedited_videos/             # grabaciones originales antes de recortar
+    ├── MP_Data/                     # puntos clave extraídos
+    ├── Logs/                        # registros de TensorBoard
+    ├── action_recognition_model.keras
+    ├── action_recognition_model.labels.json
+    └── app.log
 ```
 
 ---
@@ -192,6 +218,10 @@ Para contribuir:
    uv run pre-commit install
    ```
 3. Ruff formatea y revisa tu código en cada commit.
+4. Corre las pruebas antes de abrir el pull request:
+   ```bash
+   uv run python -m unittest discover -s tests
+   ```
 
 ### Desarrollado por
 

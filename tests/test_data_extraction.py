@@ -30,7 +30,7 @@ class TestDataExtractor(unittest.TestCase):
             "cv2": self.cv2,
             "MediapipeHolistic": types.SimpleNamespace(MediapipeHolistic=self.holistic),
         }
-        source = Path(__file__).resolve().parents[1] / "Model" / "Test"
+        source = Path(__file__).resolve().parents[1] / "src"
         with patch.dict(sys.modules, modules):
             utility_spec = importlib.util.spec_from_file_location("Utilities", source / "Utilities.py")
             utilities = importlib.util.module_from_spec(utility_spec)

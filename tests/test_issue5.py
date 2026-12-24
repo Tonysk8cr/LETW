@@ -104,6 +104,32 @@ class TestSelectedActionsFilter(unittest.TestCase):
             self.assertEqual(set(utilities.get_video_by_action(temp, actions=["hello", "THANKS"])), {"HELLO", "THANKS"})
             self.assertEqual(set(utilities.get_video_by_action(temp)), {"HELLO", "THANKS", "JUMP"})
 
+    def test_selected_sign_without_videos_is_warned(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        from test_issue17 import load_utilities
+
+        real = load_utilities().Utilities
+        stubs = {
+            "DataExtraction": types.SimpleNamespace(DataExtractor=MagicMock()),
+            "Utilities": types.SimpleNamespace(
+                Utilities=types.SimpleNamespace(get_video_by_action=real.get_video_by_action, setup_logging=MagicMock)
+            ),
+        }
+        with patch.dict(sys.modules, stubs):
+            vbp = load_file("vbp_issue5", "VideoBatchProcessor.py")
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "HELLO").mkdir()
+            (Path(temp) / "HELLO" / "a.mp4").touch()
+            processor = vbp.VideoBatchProcessor(temp, 1, ["HELLO", "BYE"], 30, 0.5, "mp")
+            out = StringIO()
+            with redirect_stdout(out):
+                videos = processor._videos_by_action()
+        self.assertEqual(set(videos), {"HELLO"})
+        self.assertIn("BYE", out.getvalue())
+        self.assertNotIn("HELLO", out.getvalue().split("para:")[1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 from test_issue20 import FakeSequential
 from test_issue20 import load as load_training
 
-SOURCE = Path(__file__).resolve().parents[1] / "Model" / "Test"
+SOURCE = Path(__file__).resolve().parents[1] / "src"
 
 
 def load_realtime():

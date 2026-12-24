@@ -41,26 +41,6 @@ class Utilities:
         return video_dict
 
     @staticmethod
-    def training_paths():
-        # Test videos path
-        base_dir = Path(__file__).resolve().parent
-        video_path = base_dir / "Test_Videos"
-        # mp data path
-        mp_data_path = base_dir / "MP_Data"
-        #Unedited videos path
-        unedited_videos= base_dir / "Unedited_videos"
-        return str(video_path), str(mp_data_path), str(unedited_videos)
-
-    def model_route():
-        # obtain model route
-        base_dir = Path(__file__).resolve().parent
-        model_path = base_dir.parent.parent / "action_recognition_model.keras"
-        if model_path.exists():
-            return str(model_path.resolve())
-        model_path = base_dir.parent / "action_recognition_model.keras"
-        return str(model_path.resolve())
-
-    @staticmethod
     def flip_horizontal(frame):
         """Devuelve el frame volteado horizontalmente."""
         return cv2.flip(frame, 1)

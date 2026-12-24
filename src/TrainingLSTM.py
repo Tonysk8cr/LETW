@@ -137,6 +137,8 @@ class TrainingLSTM:
         labels = {"signs": list(self.signs), "frames": self.input_shape[0], "feature_dim": int(self.input_shape[1])}
         labels_path = self.model_path.with_suffix(".labels.json")  # one per model, so several models can share a folder
         labels_path.write_text(json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
+        self.logger.info(f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'")
 
         return f"Modelo guardado como '{self.model_path}' con '{labels_path.name}'"
 
@@ -160,7 +162,7 @@ class TrainingLSTM:
 
     def build_model(self):
         # Callbacks
-        log_dir = Path("Logs")
+        log_dir = self.model_path.parent / "Logs"  # next to the model, so each workspace keeps its own TensorBoard runs
         tb = TensorBoard(log_dir=str(log_dir))
 
         """
